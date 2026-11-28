@@ -9,7 +9,7 @@ Use the [issue forms](../../issues/new/choose). For bugs they ask for the integr
 ## Pull requests
 
 1. Fork the repository and branch from `main`.
-2. Keep the change focused; update the README and `CHANGELOG.md` (section of the next version) if behaviour changes.
+2. Keep the change focused; update the README or `docs/details.md` and `CHANGELOG.md` (section of the next version) if behaviour changes.
 3. Run the checks below; CI runs the same on every pull request.
 4. Open the pull request against `main`.
 

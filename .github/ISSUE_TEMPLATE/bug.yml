@@ -1,6 +1,6 @@
 ---
 name: "Bug report"
-description: "Something does not work as described in the README"
+description: "Something does not work as described in the README or the details page"
 labels: ["bug"]
 body:
   - type: markdown
@@ -93,5 +93,5 @@ body:
       options:
         - label: "This issue describes one problem only."
           required: true
-        - label: "I have read the README section about this function and its Limitations."
+        - label: "I have read the section about this function and the Limitations on the details page (docs/details.md)."
           required: true

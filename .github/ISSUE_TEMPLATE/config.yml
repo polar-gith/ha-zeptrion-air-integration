@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: "README: functions, options and limitations"
+  - name: "README: installation and first steps"
     url: "https://github.com/polar-gith/ha-zeptrion-air-integration#readme"
     about: "Most questions are answered there."
+  - name: "Details: functions, options and limitations"
+    url: "https://github.com/polar-gith/ha-zeptrion-air-integration/blob/main/docs/details.md"
+    about: "Every entity, action and option, and the known limitations."
   - name: "Changelog"
     url: "https://github.com/polar-gith/ha-zeptrion-air-integration/blob/main/CHANGELOG.md"
     about: "What changed in which version."
