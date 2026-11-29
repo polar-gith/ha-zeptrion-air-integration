@@ -25,6 +25,14 @@ import xmltodict
 
 from .const import DIMMER_FULL_TRAVEL_MS, MAX_PARALLEL_REQUESTS
 
+# Commands that do no harm when they arrive twice (resent once if the
+# connection dropped before any answer). Timed moves, toggle and dimming are not.
+REPEATABLE_COMMANDS = frozenset(
+    {"open", "close", "stop", "on", "off"}
+    | {f"store_s{n}" for n in range(1, 5)}
+    | {f"recall_s{n}" for n in range(1, 5)}
+)
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -100,15 +108,26 @@ class ZeptrionAirApiClient:
         headers: dict[str, str] | None = None,
         retry: bool,
         timeout: float | None = None,
+        resend_if_dropped: bool = False,
     ) -> tuple[int, str]:
         """Perform one HTTP request and return (status, body).
+
+        Every request asks the zApp to close the connection afterwards
+        (``Connection: close``), so no idle connection is kept and reused later:
+        the zApp drops idle connections without notice, and a command sent over
+        such a connection never arrives (``ServerDisconnectedError``).
+
+        ``resend_if_dropped``: for commands whose repetition does no harm (open,
+        close, stop, on, off, scenes), send once more if the connection was
+        dropped before any answer arrived. Timed moves are never sent twice.
 
         Raises ZeptrionAirApiClientNotFoundError on 404 and
         ZeptrionAirApiClientCommunicationError on any other failure.
         """
         url = f"{self._baseurl}{path}"
-        attempts = self._max_retries if retry else 1
+        attempts = self._max_retries if retry else (2 if resend_if_dropped else 1)
         last_error: Exception | None = None
+        headers = {**(headers or {}), "Connection": "close"}
 
         for attempt in range(attempts):
             retryable = False
@@ -128,7 +147,7 @@ class ZeptrionAirApiClient:
                                     f"{method.upper()} {path} on {self._hostname}: not found (404)"
                                 )
                             if response.status >= 400:
-                                retryable = response.status >= 500
+                                retryable = retry and response.status >= 500
                                 raise ZeptrionAirApiClientCommunicationError(
                                     f"{method.upper()} {path} on {self._hostname}: HTTP {response.status}"
                                 )
@@ -138,13 +157,13 @@ class ZeptrionAirApiClient:
             except ZeptrionAirApiClientCommunicationError as err:
                 last_error = err
             except TimeoutError as err:
-                retryable = True
+                retryable = retry
                 last_error = ZeptrionAirApiClientCommunicationError(
                     f"{method.upper()} {path} on {self._hostname}: timeout after {timeout or self._request_timeout:.0f} s"
                 )
                 last_error.__cause__ = err
             except (aiohttp.ClientError, OSError) as err:
-                retryable = True
+                retryable = retry or isinstance(err, aiohttp.ServerDisconnectedError)
                 last_error = ZeptrionAirApiClientCommunicationError(
                     f"{method.upper()} {path} on {self._hostname}: {type(err).__name__}: {err}"
                 )
@@ -198,13 +217,18 @@ class ZeptrionAirApiClient:
         path: str,
         data: dict[str, Any],
     ) -> dict[str, Any]:
-        """Send a command (POST, form-encoded, never retried, redirect not followed)."""
+        """Send a command (POST, form-encoded, redirect not followed).
+
+        Not retried; only a command that may run twice (see REPEATABLE_COMMANDS)
+        is sent once more when the connection dropped before any answer.
+        """
         _status, body = await self._request(
             "post",
             path,
             data=urlencode(data),
             headers={"Content-Type": "application/x-www-form-urlencoded"},
             retry=False,
+            resend_if_dropped=data.get("cmd") in REPEATABLE_COMMANDS,
         )
         if not body.strip():
             return {}

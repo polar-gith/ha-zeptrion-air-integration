@@ -67,3 +67,46 @@ async def test_unreachable_channel_descriptions(socket_enabled) -> None:
         client = ZeptrionAirApiClient("127.0.0.1:1", session, max_retries=1, base_delay=0.01)
         with pytest.raises(ZeptrionAirApiClientCommunicationError):
             await client.async_get_channel_descriptions()
+
+
+async def test_commands_use_fresh_connections_and_resend_only_when_harmless(socket_enabled) -> None:
+    """Connection: close on every request; a dropped connection resends open/scenes, never timed moves."""
+    seen: list[tuple[str, str | None]] = []
+    drop = {"left": 0}
+
+    async def handle(request: web.Request) -> web.StreamResponse:
+        body = await request.text()
+        seen.append((body, request.headers.get("Connection")))
+        if drop["left"] > 0:
+            drop["left"] -= 1
+            assert request.transport is not None
+            request.transport.close()
+            return web.Response(text="")
+        return web.Response(text="<ok/>")
+
+    app = web.Application()
+    app.router.add_route("*", "/{tail:.*}", handle)
+    server = TestServer(app, host="127.0.0.1")
+    await server.start_server()
+    try:
+        async with aiohttp.ClientSession() as session:
+            client = ZeptrionAirApiClient(f"127.0.0.1:{server.port}", session, base_delay=0.01)
+            await client.async_channel_open(1)
+            assert seen[-1] == ("cmd=open", "close")
+
+            drop["left"] = 1
+            await client.async_channel_recall_s2(1)
+            assert [b for b, _ in seen[-2:]] == ["cmd=recall_s2", "cmd=recall_s2"]
+
+            drop["left"] = 1
+            sent = len(seen)
+            with pytest.raises(ZeptrionAirApiClientCommunicationError):
+                await client.async_channel_move_open(1, 400)
+            assert len(seen) == sent + 1  # a timed move is never sent twice
+
+            drop["left"] = 2
+            with pytest.raises(ZeptrionAirApiClientCommunicationError):
+                await client.async_channel_close(1)  # resent once only
+            assert drop["left"] == 0
+    finally:
+        await server.close()

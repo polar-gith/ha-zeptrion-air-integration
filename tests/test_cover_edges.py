@@ -173,10 +173,13 @@ async def test_restored_state_and_tilt_option(hass: HomeAssistant, fake_zapp, cl
     )
     mock_restore_cache(hass, [State("cover.living_blind", "open", {
         "current_position": 60, "end_stop": "top", "current_tilt_position": 30,
+        "scene_s2": {"position": 0, "tilt": 18.2, "end_stop": "bottom"}, "scene_s3": "broken",
     })])
     entry = await _setup(hass, device, host, {**TRAVEL, "tilt_time_ch1": 1.5})
     cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
     assert hass.states.get(cover).attributes["current_position"] == 100  # end stop wins
+    assert hass.states.get(cover).attributes["scene_s2"] == {"position": 0.0, "tilt": 18.2, "end_stop": "bottom"}
+    assert "scene_s3" not in hass.states.get(cover).attributes
     hass.config_entries.async_update_entry(entry, options={**TRAVEL, "tilt_time_ch1": 2.0})
     await hass.async_block_till_done()
     assert hass.states.get(cover).attributes["current_position"] == 100

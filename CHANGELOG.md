@@ -4,6 +4,9 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 
 ## Unreleased
 
+- Blinds: scenes stored from Home Assistant are remembered as the zApp replays them (height; slats as stored at an end stop, otherwise closed coming from the top and open coming from the bottom). Recalled from Home Assistant, the blind shows these values when its runs have ended, also when the zApp first runs back to its reference end stop. Attributes `scene_s1` … `scene_s4`.
+- Blinds: steps, slat tilt and *set position* always count with their commanded time; the reported start and end vary by a few tenths of a second over Wi-Fi, which made identical steps show different slat angles.
+- Commands no longer get lost after a pause: every request uses a fresh connection (the zApp drops idle connections without notice). Open, close, stop, on, off and scenes are sent once more if the connection dropped before any answer; timed moves never.
 ## 2026.11.30 – 2026-11-29
 
 - Blinds: new option *slat dead time when opening* per channel (default 350 ms). Opening the slats from fully closed, nothing turns during that time; the slats then open between the dead time and the slat tilt time. From partly open and when turning down there is no dead time. Small tilt angles (S1–S4 near the bottom) were estimated too large before.

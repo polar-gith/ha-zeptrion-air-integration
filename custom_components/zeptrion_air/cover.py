@@ -81,6 +81,11 @@ PARALLEL_UPDATES = 0
 
 # A command or key press counts as the start of a run that begins within this time.
 SOURCE_HINT_S = 5.0
+# Scene recalled from Home Assistant: the stored values apply this long after
+# the last run ended (the zApp runs to its reference end stop, then back), or
+# after SCENE_NO_START_S when nothing moves at all.
+SCENE_SETTLE_S = 2.0
+SCENE_NO_START_S = 4.0
 # Store from the bottom: hint only from this height up (below, the slats
 # themselves are the point of the scene).
 STORE_HINT_MIN_POSITION = 5.0
@@ -274,6 +279,11 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         self._calibration_task: asyncio.Task[None] | None = None
 
         self._auto_samples: dict[str, list[float]] = {}
+        # Scenes stored from Home Assistant: position, slats and end stop at that
+        # moment. A recall from Home Assistant ends with exactly these values.
+        self._scenes: dict[int, dict[str, Any]] = {}
+        self._pending_scene: tuple[int, float] | None = None  # (scene, valid until)
+        self._scene_apply_cancel: CALLBACK_TYPE | None = None
         self._attr_supported_features = self._features()
 
     def _features(self) -> CoverEntityFeature:
@@ -358,6 +368,8 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             attributes["last_run"] = self._last_run
         if self._calibration:
             attributes["calibration"] = self._calibration
+        for scene, values in sorted(self._scenes.items()):
+            attributes[f"scene_s{scene}"] = values
         return attributes
 
     @property
@@ -389,6 +401,10 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             if self._motion.tilt_time and isinstance(tilt, (int, float)):
                 self._motion.tilt = float(tilt)
             self._motion.tilt_from_end_stop()
+            for scene in range(1, 5):
+                stored = _scene_values(last_state.attributes.get(f"scene_s{scene}"))
+                if stored is not None:
+                    self._scenes[scene] = stored
 
         self.async_on_remove(
             self.hass.bus.async_listen(
@@ -430,6 +446,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         if self._stop_timer_cancel:
             self._stop_timer_cancel()
             self._stop_timer_cancel = None
+        self._cancel_scene_apply()
 
     # ------------------------------------------------------------ commands
 
@@ -437,6 +454,8 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
     def _mark_source(self, source: str) -> None:
         """Remember who is about to start a run (matched with the next start)."""
         self._source_hint = (source, time.monotonic())
+        if source != "scene":
+            self._clear_pending_scene()
 
     async def _send(self, label: str, coro_factory: Callable[[], Awaitable[Any]]) -> None:
         self._mark_source("home_assistant")
@@ -606,6 +625,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
                 )
                 self._source_hint = None
             self._motion.on_value(100, now)
+            self._cancel_scene_apply()
             if self._start_waiter is not None and not self._start_waiter.done():
                 self._start_waiter.set_result(None)
             if self._motion.direction is None:
@@ -614,6 +634,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             self._arm_moving_check()
         elif value == 0:
             self._finish_run(self._motion.on_value(0, now))
+            self._schedule_scene_apply(SCENE_SETTLE_S)
         else:
             _LOGGER.debug("Blind %s: ignoring value %s", self._channel_name, value)
             return
@@ -948,6 +969,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         if self._calibration_task is not None and not self._calibration_task.done():
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="blind_busy", translation_placeholders={"entity": self._display_name})
         await self._async_send_store(scene)
+        self._remember_scene(scene)
         position = self._motion.position
         if (
             self._motion.last_end_stop == "bottom"
@@ -971,6 +993,70 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="blind_store_scene_failed", translation_placeholders={"entity": self._display_name, "scene": str(scene), "error": str(e)}) from e
         _LOGGER.info("Stored scene S%s for blind %s (channel %s)", scene, self._channel_name, self._channel_id)
 
+    @callback
+    def _remember_scene(self, scene: int) -> None:
+        """Keep what the zApp will replay for a scene stored from Home Assistant.
+
+        The zApp replays a scene as "run to the end stop it came from, then the
+        net time back" in one go. So it reproduces the height, but the slats end
+        as that last run leaves them: coming from the top closed, coming from the
+        bottom open. Only at an end stop (e.g. at the bottom with the slats tilted
+        up) do the slats come back as stored.
+        """
+        motion = self._motion
+        position = motion.position
+        came_from = motion.end_stop or motion.last_end_stop
+        if position is None or came_from is None:
+            self._scenes.pop(scene, None)
+            self.async_write_ha_state()
+            return
+        tilt: float | None = None
+        if motion.tilt_time:
+            if motion.end_stop is not None:
+                tilt = motion.tilt
+            else:
+                tilt = 0.0 if came_from == "top" else 100.0
+        self._scenes[scene] = {
+            "position": round(position, 1),
+            "tilt": None if tilt is None else round(tilt, 1),
+            "end_stop": motion.end_stop,
+        }
+        self.async_write_ha_state()
+
+    @callback
+    def _clear_pending_scene(self) -> None:
+        self._pending_scene = None
+        self._cancel_scene_apply()
+
+    @callback
+    def _cancel_scene_apply(self) -> None:
+        if self._scene_apply_cancel:
+            self._scene_apply_cancel()
+            self._scene_apply_cancel = None
+
+    @callback
+    def _schedule_scene_apply(self, delay: float) -> None:
+        """After the last run of a recalled scene, show the stored values."""
+        if self._pending_scene is None:
+            return
+        self._cancel_scene_apply()
+        self._scene_apply_cancel = async_call_later(self.hass, delay, self._apply_scene)
+
+    @callback
+    def _apply_scene(self, _now: Any) -> None:
+        self._scene_apply_cancel = None
+        pending, self._pending_scene = self._pending_scene, None
+        if pending is None or self._motion.moving:
+            self._pending_scene = pending if self._motion.moving else None
+            return
+        scene, valid_until = pending
+        values = self._scenes.get(scene)
+        if values is None or time.monotonic() > valid_until:
+            return
+        self._motion.set_known(values["position"], values.get("tilt"), values.get("end_stop"))
+        _LOGGER.debug("Blind %s: scene S%s ended at its stored values %s", self._channel_name, scene, values)
+        self.async_write_ha_state()
+
     async def _async_recall_scene(self, scene: int) -> None:
         """Recall scene S1-S4 of the blind."""
         _LOGGER.debug("Recalling S%s for blind %s (Channel %s)", scene, self._channel_name, self._channel_id)
@@ -979,6 +1065,11 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         client = self.config_entry.runtime_data.client
         try:
             await getattr(client, f"async_channel_recall_s{scene}")(self._channel_id)
+            if scene in self._scenes:
+                longest = sum(t for t in (self._travel.up, self._travel.down) if t) or MOVING_CHECK_DEFAULT_S
+                self._pending_scene = (scene, time.monotonic() + longest + MOVING_CHECK_MARGIN_S)
+                # nothing moves if the blind already stands there
+                self._schedule_scene_apply(SCENE_NO_START_S)
         except Exception as e:
             _LOGGER.error("Recalling S%s for blind %s failed: %s", scene, self._channel_name, e)
             raise HomeAssistantError(
@@ -1002,6 +1093,19 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
     async def async_blind_recall_s4(self) -> None:
         """Recall scene S4 for the blind."""
         await self._async_recall_scene(4)
+
+
+def _scene_values(value: Any) -> dict[str, Any] | None:
+    """Stored scene values from a restored attribute, or None."""
+    if not isinstance(value, dict) or not isinstance(value.get("position"), (int, float)):
+        return None
+    tilt = value.get("tilt")
+    end_stop = value.get("end_stop")
+    return {
+        "position": float(value["position"]),
+        "tilt": float(tilt) if isinstance(tilt, (int, float)) else None,
+        "end_stop": end_stop if end_stop in ("top", "bottom") else None,
+    }
 
 
 def _positive(value: Any) -> float | None:

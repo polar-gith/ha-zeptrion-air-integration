@@ -228,6 +228,18 @@ class CoverMotion:
         if self.tilt_time:
             self.tilt = 100.0 if end_stop == "top" else 0.0
 
+    def set_known(self, position: float, tilt: float | None, end_stop: EndStop | None) -> None:
+        """Position, slats and end stop are known (e.g. a scene stored from Home Assistant)."""
+        if self.moving:
+            return
+        self.position = position
+        self.end_stop = end_stop
+        if end_stop is not None:
+            self.last_end_stop = end_stop
+        if self.tilt_time:
+            self.tilt = tilt
+            self.tilt_from_end_stop()
+
     def forget_position(self) -> None:
         """Position, end stop and slats are no longer known."""
         if self.moving:
@@ -387,9 +399,16 @@ class CoverMotion:
             self._target = None
             return Run(direction=None, duration=duration, stopped_by_hand=True, start_end=None, timed=True)
         commanded, self._commanded = self._commanded, None
-        # Position and slats: a timed command from Home Assistant ran for its
-        # commanded time, also if the zApp reports the end later.
-        effective = min(duration, commanded) if commanded else duration
+        # Position and slats: a timed command from Home Assistant runs for its
+        # commanded time on the zApp; the reported start and end come over the
+        # network and vary by a few tenths of a second. Only a stop by hand ends
+        # it earlier.
+        if commanded and not self._user_stop:
+            effective = commanded
+        elif commanded:
+            effective = min(duration, commanded)
+        else:
+            effective = duration
         if self._key_released_at is not None and now - self._key_released_at <= KEY_RELEASE_STOP_S:
             # ended by releasing the wall key (hold-to-move or a slat tap)
             self._stop_requested = True

@@ -784,3 +784,100 @@ async def test_run_started_by(hass: HomeAssistant, fake_zapp, clock) -> None:
     await _value(hass, device, clock, 420.0, 100)
     await _value(hass, device, clock, 425.0, 0)
     assert hass.states.get(cover).attributes["last_run"]["started_by"] == "other"
+
+
+async def test_scene_stored_from_home_assistant_shows_its_values(hass: HomeAssistant, fake_zapp, clock) -> None:
+    """A scene stored from HA ends, when recalled from HA, at what the zApp replays."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    device, host = fake_zapp
+    entry = await _setup(
+        hass, device, host, {"travel_up_ch1": 61.0, "travel_down_ch1": 59.0, "tilt_time_ch1": 1.2}
+    )
+    cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
+
+    # at the bottom, slats tilted up 600 ms: stored as S1 with that tilt
+    await _key(hass, device, clock, 1000.0, 6)
+    await _value(hass, device, clock, 1000.1, 100)
+    await _value(hass, device, clock, 1059.1, 0)
+    clock.now = 1070.0
+    await hass.services.async_call(DOMAIN, "blind_up_step", {"entity_id": cover, "duration": 600}, blocking=True)
+    await _value(hass, device, clock, 1070.1, 100)
+    await _value(hass, device, clock, 1070.9, 0)  # reported late: the commanded 0.6 s count
+    assert hass.states.get(cover).attributes["current_tilt_position"] == 29
+    await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 1}, blocking=True)
+    assert hass.states.get(cover).attributes["scene_s1"] == {"position": 0.0, "tilt": 29.4, "end_stop": "bottom"}
+
+    # slats opened further, then S1 recalled: the zApp closes, then tilts up again
+    clock.now = 1080.0
+    await hass.services.async_call("cover", "set_cover_tilt_position", {"entity_id": cover, "tilt_position": 100}, blocking=True)
+    await _value(hass, device, clock, 1080.1, 100)
+    await _value(hass, device, clock, 1080.8, 0)
+    clock.now = 1090.0
+    await hass.services.async_call(DOMAIN, "blind_recall_s1", {"entity_id": cover}, blocking=True)
+    await _value(hass, device, clock, 1090.1, 100)
+    await _value(hass, device, clock, 1091.4, 0)
+    await _value(hass, device, clock, 1091.6, 100)
+    await _value(hass, device, clock, 1092.2, 0)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3))
+    await hass.async_block_till_done()
+    state = hass.states.get(cover)
+    assert state.attributes["current_position"] == 0
+    assert state.attributes["current_tilt_position"] == 29
+    assert state.attributes["end_stop"] == "bottom"
+
+    # coming from the top to 50 %: the replay ends with a run down, slats closed
+    await _key(hass, device, clock, 1100.0, 5)
+    await _value(hass, device, clock, 1100.1, 100)
+    await _value(hass, device, clock, 1161.2, 0)
+    clock.now = 1170.0
+    await hass.services.async_call("cover", "set_cover_position", {"entity_id": cover, "position": 50}, blocking=True)
+    await _value(hass, device, clock, 1170.1, 100)
+    await _value(hass, device, clock, 1170.1 + 1.2 + 0.5 * (59.0 - 1.2), 0)
+    clock.now = 1200.0
+    await hass.services.async_call(DOMAIN, "blind_up_step", {"entity_id": cover, "duration": 500}, blocking=True)
+    await _value(hass, device, clock, 1200.1, 100)
+    await _value(hass, device, clock, 1200.6, 0)
+    assert hass.states.get(cover).attributes["current_tilt_position"] > 0
+    await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 4}, blocking=True)
+    assert hass.states.get(cover).attributes["scene_s4"]["tilt"] == 0.0
+
+    # recalled while the blind already stands there: nothing moves, the values apply
+    clock.now = 1210.0
+    await hass.services.async_call(DOMAIN, "blind_recall_s4", {"entity_id": cover}, blocking=True)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=6))
+    await hass.async_block_till_done()
+    assert hass.states.get(cover).attributes["current_tilt_position"] == 0
+
+    # a command in between cancels the pending scene values
+    clock.now = 1220.0
+    await hass.services.async_call(DOMAIN, "blind_recall_s1", {"entity_id": cover}, blocking=True)
+    await hass.services.async_call("cover", "stop_cover", {"entity_id": cover}, blocking=True)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=12))
+    await hass.async_block_till_done()
+    assert hass.states.get(cover).attributes["current_tilt_position"] == 0
+
+    # position unknown: nothing to remember
+    await _value(hass, device, clock, 1300.0, 100)
+    await _value(hass, device, clock, 1305.0, 0)
+    await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 4}, blocking=True)
+    assert "scene_s4" not in hass.states.get(cover).attributes
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def test_scene_values_from_restored_attributes() -> None:
+    from custom_components.zeptrion_air.cover import _scene_values
+
+    assert _scene_values({"position": 0, "tilt": 9.4, "end_stop": "bottom"}) == {
+        "position": 0.0, "tilt": 9.4, "end_stop": "bottom"
+    }
+    assert _scene_values({"position": 46, "tilt": None, "end_stop": "x"}) == {
+        "position": 46.0, "tilt": None, "end_stop": None
+    }
+    assert _scene_values({"tilt": 3}) is None
+    assert _scene_values("nonsense") is None
