@@ -220,3 +220,68 @@ def test_no_travel_time_for_a_direction() -> None:
     motion.hint("down", 0.0)
     motion.on_value(100, 0.1)
     assert motion.reached_end(10.0) is False
+
+
+def test_late_reported_end_of_a_timed_tilt_keeps_the_end_stop() -> None:
+    """A 0.8 s tilt from the bottom reported as 2.2 s: slats open, height unchanged."""
+    motion = CoverMotion(TravelTimes(up=59.0, down=57.0), position=0.0, tilt_time=1.2, tilt=31.0)
+    motion.hint("up", 0.0, timed=True, seconds=0.83)
+    motion.on_value(100, 0.1)
+    run = motion.on_value(0, 2.3)
+    assert round(run.duration, 1) == 2.2  # the reported run stays visible
+    assert motion.position == 0.0 and motion.end_stop == "bottom"
+    assert motion.tilt is not None and 99.0 <= motion.tilt <= 100.0
+
+
+def test_repeated_report_after_a_short_step_changes_nothing() -> None:
+    """Seen after 400 ms steps: the zApp reports the run again within a second."""
+    motion = CoverMotion(TravelTimes(up=59.0, down=57.0), position=0.0, tilt_time=1.2, tilt=0.0)
+    motion.hint("up", 0.0, timed=True, seconds=0.4)
+    motion.on_value(100, 0.1)
+    motion.on_value(0, 0.5)
+    assert motion.end_stop == "bottom" and motion.tilt == 33.3
+    motion.on_value(100, 1.1)  # no command, no key: the repeated report
+    assert motion.current_position(1.3) is None  # unknown only while it lasts
+    run = motion.on_value(0, 1.5)
+    assert run.direction is None and run.stopped_by_hand
+    assert motion.position == 0.0 and motion.end_stop == "bottom" and motion.tilt == 33.3
+
+
+def test_echo_window_rules() -> None:
+    """Only right after a timed command, only short, and only once."""
+    travel = TravelTimes(up=59.0, down=57.0)
+    # longer than ECHO_MAX_S: a real run of unknown direction
+    motion = CoverMotion(travel, position=50.0, tilt_time=1.2, tilt=50.0)
+    motion.hint("down", 0.0, timed=True, seconds=0.4)
+    motion.on_value(100, 0.0)
+    motion.on_value(0, 0.4)
+    motion.on_value(100, 0.9)
+    motion.on_value(0, 4.0)
+    assert motion.position is None
+    # after the window: the normal rules (position unknown)
+    motion = CoverMotion(travel, position=50.0, tilt_time=1.2, tilt=50.0)
+    motion.hint("down", 0.0, timed=True, seconds=0.4)
+    motion.on_value(100, 0.0)
+    motion.on_value(0, 0.4)
+    motion.on_value(100, 2.0)
+    motion.on_value(0, 2.3)
+    assert motion.position is None
+    # a full open/close (not timed) opens no window
+    motion = CoverMotion(travel, position=50.0)
+    motion.hint("up", 0.0)
+    motion.on_value(100, 0.0)
+    motion.on_value(0, 60.0)
+    assert motion.end_stop == "top"
+    motion.on_value(100, 60.5)
+    motion.on_value(0, 60.8)
+    assert motion.direction is None and motion.position is not None and motion.position < 100
+
+
+def test_expected_run_seconds_and_forget() -> None:
+    motion = CoverMotion(TravelTimes(up=59.0, down=57.0), position=0.0, tilt_time=1.2, tilt=0.0)
+    assert motion.expected_run_seconds("up") == 59.0
+    assert motion.expected_run_seconds("down") is None  # already there
+    motion.forget_position()
+    assert motion.position is None and motion.end_stop is None and motion.tilt is None
+    assert motion.expected_run_seconds("up") is None
+    assert CoverMotion(position=50.0).expected_run_seconds("up") is None  # no travel times

@@ -403,9 +403,6 @@
     "smartbutton_invalid": {
       "message": "Le programme du Smartbutton ne peut pas être écrit : {error}"
     },
-    "store_position_unknown": {
-      "message": "{entity} : position inconnue. Montez entièrement le store, puis amenez-le à la position voulue, puis enregistrez la scène S{scene}."
-    },
     "write_name_failed": {
       "message": "{entity} : l'écriture du nom a échoué : {error}"
     }

@@ -45,6 +45,12 @@ FULL_RUN_FRACTION = 0.95
 MIN_SAMPLE_S = 5.0
 SAMPLE_AGREEMENT_S = 1.0
 MIN_SAMPLES = 2
+# After a timed command from Home Assistant the zApp sometimes reports the run a
+# second time (motor runs / stands again within a second, seen on 01.08.28 after
+# 400-500 ms steps). A start this soon after such a run, without a command or
+# key of its own, and this short, is that repeated report: it changes nothing.
+ECHO_WINDOW_S = 1.0
+ECHO_MAX_S = 1.0
 
 
 @dataclass(frozen=True)
@@ -107,6 +113,7 @@ class _Hint:
     at: float
     timed: bool = False
     scene: bool = False
+    seconds: float | None = None
 
 
 class CoverMotion:
@@ -146,6 +153,9 @@ class CoverMotion:
         self._scene_tilt: float | None = None
         self._user_stop = False
         self._key_released_at: float | None = None
+        self._commanded: float | None = None
+        self._echo_until: float | None = None
+        self._echo_saved: tuple[float | None, EndStop | None, float | None] | None = None
 
     # ---------------------------------------------------------------- inputs
 
@@ -155,13 +165,17 @@ class CoverMotion:
         now: float,
         target: float | None = None,
         timed: bool = False,
+        seconds: float | None = None,
     ) -> None:
         """A command or wall key that will start a movement (None = direction unknown).
 
         ``timed``: a timed command (move_open_<ms>, ...) that stops by itself
         before the end stop, so its end is not a full run.
+        ``seconds``: the motor time of that timed command. The zApp may report
+        the end of such a run late; position and slats follow the commanded
+        time, not the reported one.
         """
-        self._hint = _Hint(direction, now, timed)
+        self._hint = _Hint(direction, now, timed, seconds=seconds)
         self._target = target
 
     def scene_hint(self, now: float) -> None:
@@ -206,6 +220,26 @@ class CoverMotion:
         self.position = 100.0 if end_stop == "top" else 0.0
         if self.tilt_time:
             self.tilt = 100.0 if end_stop == "top" else 0.0
+
+    def forget_position(self) -> None:
+        """Position, end stop and slats are no longer known."""
+        if self.moving:
+            return
+        self.position = None
+        self.end_stop = None
+        self.tilt = None
+
+    def expected_run_seconds(self, direction: Direction) -> float | None:
+        """Seconds a run from the current position to the end stop of ``direction`` takes."""
+        if self.moving or self.position is None:
+            return None
+        height = self._height_travel(direction)
+        if height is None:
+            return None
+        share = (100 - self.position) / 100 if direction == "up" else self.position / 100
+        if share <= 0:
+            return None
+        return self._tilt_needed(direction, self.tilt) + share * height
 
     def tilt_from_end_stop(self) -> None:
         """Derive an unknown slat position from a known end stop.
@@ -281,6 +315,14 @@ class CoverMotion:
         hint = self._hint
         self._hint = None
         valid = hint if hint and now - hint.at <= HINT_VALID_S else None
+        echo_until, self._echo_until = self._echo_until, None
+        self._commanded = None
+        if valid is None and echo_until is not None and now <= echo_until:
+            # Possibly the repeated report of the timed run that just ended (see
+            # ECHO_WINDOW_S); decided by its duration in _finish.
+            self._echo_saved = (self.position, self.end_stop, self.tilt)
+            self._begin(now, None, timed=True)
+            return
         if (
             (valid is None or valid.scene)
             and self.end_stop is None
@@ -297,6 +339,8 @@ class CoverMotion:
             return
         direction = hint.direction if hint and now - hint.at <= HINT_VALID_S else None
         timed = bool(hint and direction is not None and hint.timed)
+        if timed and hint is not None and hint.seconds:
+            self._commanded = hint.seconds
         if direction is None and self.end_stop is not None:
             # Scene or other device, but the blind stands at an end stop: it can
             # only move away from it. Such a run stops by itself (zApp scene
@@ -327,6 +371,18 @@ class CoverMotion:
         scene_from, scene_tilt = self._scene_from, self._scene_tilt
         self._scene_from = self._scene_tilt = None
         duration = self._elapsed(now)
+        echo, self._echo_saved = self._echo_saved, None
+        if echo is not None and duration <= ECHO_MAX_S:
+            self.moving = False
+            self.position, self.end_stop, self.tilt = echo
+            self.direction = None
+            self._started_at = None
+            self._target = None
+            return Run(direction=None, duration=duration, stopped_by_hand=True, start_end=None, timed=True)
+        commanded, self._commanded = self._commanded, None
+        # Position and slats: a timed command from Home Assistant ran for its
+        # commanded time, also if the zApp reports the end later.
+        effective = min(duration, commanded) if commanded else duration
         if self._key_released_at is not None and now - self._key_released_at <= KEY_RELEASE_STOP_S:
             # ended by releasing the wall key (hold-to-move or a slat tap)
             self._stop_requested = True
@@ -359,15 +415,15 @@ class CoverMotion:
             self.position = None
             self.end_stop = None
             self.tilt = None
-        elif not run.stopped_by_hand or (travel is not None and duration >= FULL_RUN_FRACTION * travel):
+        elif not run.stopped_by_hand or (travel is not None and effective >= FULL_RUN_FRACTION * travel):
             # ran into the relay timer (or long enough): at the end stop
             self.position = 100.0 if self.direction == "up" else 0.0
             self.end_stop = "top" if self.direction == "up" else "bottom"
             if self.tilt_time:
                 self.tilt = 100.0 if self.direction == "up" else 0.0
         else:
-            self.tilt = self._estimate_tilt(duration)
-            self.position = self._estimate(duration)
+            self.tilt = self._estimate_tilt(effective)
+            self.position = self._estimate(effective)
             self.end_stop = None
             if self.position == 100.0:
                 self.end_stop = "top"
@@ -376,6 +432,8 @@ class CoverMotion:
 
         if self.end_stop is not None:
             self.last_end_stop = self.end_stop
+        if commanded is not None:
+            self._echo_until = now + ECHO_WINDOW_S
         self.direction = None
         self._started_at = None
         self._start_position = None

@@ -62,8 +62,10 @@ def test_versions_are_consistent() -> None:
 
 
 def test_services_are_documented() -> None:
-    """Every action in services.yaml is named in the README."""
+    """Every action in services.yaml is named in the documentation (README or details page)."""
     services = yaml.safe_load((COMPONENT / "services.yaml").read_text(encoding="utf-8"))
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8") + (ROOT / "docs" / "details.md").read_text(
+        encoding="utf-8"
+    )
     missing = [name for name in services if name not in readme]
     assert missing == []

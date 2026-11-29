@@ -79,6 +79,12 @@ PARALLEL_UPDATES = 0
 
 # A command or key press counts as the start of a run that begins within this time.
 SOURCE_HINT_S = 5.0
+# Store from the bottom: hint only from this height up (below, the slats
+# themselves are the point of the scene).
+STORE_HINT_MIN_POSITION = 5.0
+# Calibration: a run to an end stop that ends before this share of the expected
+# time stopped early (zApp relay timer), the blind is not at the end stop.
+EARLY_STOP_FRACTION = 0.7
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -467,7 +473,10 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         milliseconds = int(round(seconds * 1000))
         client = self.config_entry.runtime_data.client
         timed = milliseconds <= MAX_TIMED_MOVE_MS
-        self._motion.hint(direction, time.monotonic(), target=target, timed=timed)
+        self._motion.hint(
+            direction, time.monotonic(), target=target, timed=timed,
+            seconds=max(100, milliseconds) / 1000 if timed else None,
+        )
         if timed:
             command = client.async_channel_move_open if direction == "up" else client.async_channel_move_close
             await self._send("positioning", lambda: command(self._channel_id, max(100, milliseconds)))
@@ -501,15 +510,15 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
 
     async def async_blind_up_step(self, duration: int | None = None) -> None:
         """Actions blind_up_step / blind_step_up: one step up (duration in ms or the option)."""
-        self._motion.hint("up", time.monotonic(), timed=True)
         step_ms = duration or self._step_duration_ms()
+        self._motion.hint("up", time.monotonic(), timed=True, seconds=step_ms / 1000)
         client = self.config_entry.runtime_data.client
         await self._send("tilting open", lambda: client.async_channel_move_open(self._channel_id, time_ms=step_ms))
 
     async def async_blind_down_step(self, duration: int | None = None) -> None:
         """Actions blind_down_step / blind_step_down: one step down (duration in ms or the option)."""
-        self._motion.hint("down", time.monotonic(), timed=True)
         step_ms = duration or self._step_duration_ms()
+        self._motion.hint("down", time.monotonic(), timed=True, seconds=step_ms / 1000)
         client = self.config_entry.runtime_data.client
         await self._send("tilting close", lambda: client.async_channel_move_close(self._channel_id, time_ms=step_ms))
 
@@ -520,7 +529,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             return
         direction, seconds = plan
         milliseconds = max(100, min(MAX_TIMED_MOVE_MS, int(round(seconds * 1000))))
-        self._motion.hint(direction, time.monotonic(), timed=True)
+        self._motion.hint(direction, time.monotonic(), timed=True, seconds=milliseconds / 1000)
         client = self.config_entry.runtime_data.client
         command = client.async_channel_move_open if direction == "up" else client.async_channel_move_close
         await self._send("tilting", lambda: command(self._channel_id, milliseconds))
@@ -773,6 +782,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         """
         self._calibration = step
         self.async_write_ha_state()
+        expected = self._motion.expected_run_seconds(direction)  # type: ignore[arg-type]
         self._run_waiter = self.hass.loop.create_future()
         self._start_waiter = self.hass.loop.create_future()
         try:
@@ -800,6 +810,15 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             self._start_waiter = None
         if run.direction != direction or run.stopped_by_hand:
             raise _CalibrationAborted(f"the {direction} run was stopped or reversed")
+        if expected is not None and run.duration < EARLY_STOP_FRACTION * expected:
+            # The zApp switched the motor off long before the blind could reach
+            # the end stop: it is somewhere in between, not at the end.
+            self._motion.forget_position()
+            self.async_write_ha_state()
+            raise _CalibrationAborted(
+                f"the motor stopped after {run.duration:.1f} s, about {expected:.0f} s were expected "
+                f"to reach the {'top' if direction == 'up' else 'bottom'}; the position is now unknown"
+            )
         return run
 
     async def _async_wait_for_run(self, command: Callable[[], Awaitable[None]]) -> None:
@@ -903,27 +922,33 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
     async def async_blind_store_scene(self, scene: int) -> None:
         """Store the blind's current position on the zApp as scene S1-S4.
 
-        The zApp stores a scene relative to the end stop the blind came from
-        (Feller: store coming from the top) and replays it as "run to that end
-        stop, then the net time back". Coming from the bottom the replay ends with
-        a run up (slats open). So unless the blind came from the top, it first
-        runs to the top and back to the current position before storing.
+        Same as holding the scene key: the command is sent right away and nothing
+        moves. The zApp stores the scene relative to the end stop the blind came
+        from and replays it as "run to that end stop, then the net time back".
+        Coming from the top the replay ends with a run down (slats closed or
+        tilted down), coming from the bottom with a run up (slats open). If the
+        blind came from the bottom and stands in between, a notification says so.
         """
         if self._motion.moving:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="blind_moving_store", translation_placeholders={"entity": self._display_name, "scene": str(scene)})
         if self._calibration_task is not None and not self._calibration_task.done():
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="blind_busy", translation_placeholders={"entity": self._display_name})
-        if self._motion.last_end_stop == "top":
-            await self._async_send_store(scene)
-            return
+        await self._async_send_store(scene)
         position = self._motion.position
-        if position is None or not self._travel.complete:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="store_position_unknown", translation_placeholders={"entity": self._display_name, "scene": str(scene)})
-        self._calibration_task = self.config_entry.async_create_background_task(
-            self.hass,
-            self._async_store_from_top(scene, position),
-            name=f"zeptrion_air store scene {self.entity_id}",
-        )
+        if (
+            self._motion.last_end_stop == "bottom"
+            and self._motion.end_stop is None
+            and position is not None
+            and STORE_HINT_MIN_POSITION <= position < 99.5
+        ):
+            persistent_notification.async_create(
+                self.hass,
+                f"{self._display_name}: scene S{scene} stored at {round(position)} %, coming from the bottom. "
+                "On recall the blind runs to the bottom first, then up to this height; the slats end open. "
+                "For closed or tilted slats, drive the blind fully up first, then to the height, then store.",
+                title="Zeptrion blind scene",
+                notification_id=f"zeptrion_air_scene_{self.config_entry.entry_id}_{self._channel_id}",
+            )
 
     async def _async_send_store(self, scene: int) -> None:
         try:
@@ -931,39 +956,6 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         except (ZeptrionAirApiClientCommunicationError, ZeptrionAirApiClientError) as e:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="blind_store_scene_failed", translation_placeholders={"entity": self._display_name, "scene": str(scene), "error": str(e)}) from e
         _LOGGER.info("Stored scene S%s for blind %s (channel %s)", scene, self._channel_name, self._channel_id)
-
-    async def _async_store_from_top(self, scene: int, position: float) -> None:
-        """Run to the top (reference), back to ``position``, then store."""
-        message: str
-        try:
-            await self._async_calibration_run(
-                "up", f"S{scene}: 1/2 up to the top (reference)", reference=True
-            )
-            if position < 99.5:
-                self._calibration = f"S{scene}: 2/2 back to {round(position)} %"
-                self.async_write_ha_state()
-                self._run_waiter = self.hass.loop.create_future()
-                await self.async_set_cover_position(position=round(position))
-                async with asyncio.timeout(CALIBRATION_RUN_TIMEOUT_S):
-                    await self._run_waiter
-                if self._motion.moving:
-                    raise _CalibrationAborted("the blind did not stop at the position")
-            await self._async_send_store(scene)
-            message = f"{self._display_name}: scene S{scene} stored at {round(position)} %, coming from the top."
-        except (_CalibrationAborted, HomeAssistantError, TimeoutError) as err:
-            message = f"{self._display_name}: scene S{scene} not stored, {err or 'timeout'}."
-            _LOGGER.warning("Storing a scene aborted: %s", message)
-        finally:
-            self._calibration = None
-            self._run_waiter = None
-            self._start_waiter = None
-            self.async_write_ha_state()
-        persistent_notification.async_create(
-            self.hass,
-            message,
-            title="Zeptrion blind scene",
-            notification_id=f"zeptrion_air_scene_{self.config_entry.entry_id}_{self._channel_id}",
-        )
 
     async def _async_recall_scene(self, scene: int) -> None:
         """Recall scene S1-S4 of the blind."""

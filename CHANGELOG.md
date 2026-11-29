@@ -4,6 +4,10 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 
 ## Unreleased
 
+- Blinds: *Store S1–S4* and `blind_store_scene` store right away, like holding the scene key; the blind no longer runs to the top and back first. That run made all blinds go up when several scenes were stored at once, and lost the slat tilt on the way back. Coming from the bottom and standing in between, a notification says that the replay ends with a run up.
+- Blinds: calibration aborts when the zApp ends a run far earlier than the known travel time allows, instead of taking that point as the end stop.
+- Blinds: steps, slat tilt and *set position* count with their commanded time, also when the zApp reports the end of the run later; pure slat turns at an end stop no longer creep the position (0 → 2–4 %) and keep the end stop.
+- Blinds: a second, short report of a timed run right after it ends (seen after 400–500 ms steps) no longer makes position and slat tilt unknown.
 - README: shorter and simpler for everyday users; all details moved to [docs/details.md](docs/details.md). Marked as an independent community integration compatible with Feller zeptrionAIR.
 - Fix: after calibrating, a blind that was fully closed stayed at the top; it now runs down again. The slats also get their previous tilt back, and the run back is shown in the `calibration` attribute. If only the way back fails, the measured travel times are kept and the notification says so.
 - README: dim, travel and slat tilt times depend on the installation; Smartfront LEDs can be set individually in any colour and brightness, unlike in the Feller app.

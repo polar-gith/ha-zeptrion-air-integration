@@ -403,9 +403,6 @@
     "smartbutton_invalid": {
       "message": "Il programma dello Smartbutton non può essere scritto: {error}"
     },
-    "store_position_unknown": {
-      "message": "{entity}: posizione sconosciuta. Alzare completamente la tenda, poi portarla nella posizione desiderata, poi salvare la scena S{scene}."
-    },
     "write_name_failed": {
       "message": "{entity}: scrittura del nome non riuscita: {error}"
     }

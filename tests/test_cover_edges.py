@@ -96,14 +96,28 @@ async def test_calibration_aborts(hass: HomeAssistant, fake_zapp, clock) -> None
     entry = await _setup(hass, device, host, TRAVEL)
     cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
 
-    # too short
+    # too short: position unknown at the start, so the reference run is taken;
+    # the down run from the top then ends far too early (zApp relay timer)
     clock.now = 9100.0
     await hass.services.async_call(DOMAIN, "blind_calibrate", {"entity_id": cover}, blocking=True)
     await _run_after_command(hass, device, clock, "open", 9100.5, 3.0)
     await _run_after_command(hass, device, clock, "close", 9104.0, 2.0)
-    await _run_after_command(hass, device, clock, "open", 9107.0, 2.0)
-    await hass.async_block_till_done()
+    await _wait_for(lambda: "calibration" not in hass.states.get(cover).attributes)
     assert entry.options["travel_down_ch1"] == 50.0
+    assert hass.states.get(cover).attributes.get("current_position") is None  # not at the bottom
+
+    # both runs too short while the travel times are unknown
+    hass.config_entries.async_update_entry(entry, options={})
+    await hass.async_block_till_done()
+    clock.now = 9150.0
+    await hass.services.async_call(DOMAIN, "blind_calibrate", {"entity_id": cover}, blocking=True)
+    await _run_after_command(hass, device, clock, "open", 9150.5, 3.0)
+    await _run_after_command(hass, device, clock, "close", 9154.0, 2.0)
+    await _run_after_command(hass, device, clock, "open", 9157.0, 2.0)
+    await _wait_for(lambda: "calibration" not in hass.states.get(cover).attributes)
+    assert "travel_down_ch1" not in entry.options
+    hass.config_entries.async_update_entry(entry, options=TRAVEL)
+    await hass.async_block_till_done()
 
     # the down run does not start
     with patch("custom_components.zeptrion_air.cover.CALIBRATION_START_TIMEOUT_S", 0.2):
@@ -130,7 +144,7 @@ async def test_calibration_aborts(hass: HomeAssistant, fake_zapp, clock) -> None
     await _unload(hass, entry)
 
 
-async def test_store_scene_from_top_fails(hass: HomeAssistant, fake_zapp, clock) -> None:
+async def test_store_scene_fails_and_from_the_bottom(hass: HomeAssistant, fake_zapp, clock) -> None:
     device, host = fake_zapp
     entry = await _setup(hass, device, host, TRAVEL)
     cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
@@ -143,14 +157,12 @@ async def test_store_scene_from_top_fails(hass: HomeAssistant, fake_zapp, clock)
             await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 2}, blocking=True)
     assert err.value.translation_key == "blind_store_scene_failed"
 
-    # from the bottom: up to the top, back to the position; the blind does not stop in time
+    # from the bottom: stored right away as well, nothing moves
     await _at_bottom(hass, device, clock, 9100.0)
-    with patch("custom_components.zeptrion_air.cover.CALIBRATION_RUN_TIMEOUT_S", 0.3):
-        clock.now = 9200.0
-        await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 2}, blocking=True)
-        await _run_after_command(hass, device, clock, "open", 9200.5, 50.0)
-        await _wait_for(lambda: "calibration" not in hass.states.get(cover).attributes)
-    assert not any(cmd == "store_s2" for _ch, cmd in device.commands)
+    sent = len(device.commands)
+    clock.now = 9200.0
+    await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 2}, blocking=True)
+    assert device.commands[sent:] == [(1, "store_s2")]
     await _unload(hass, entry)
 
 

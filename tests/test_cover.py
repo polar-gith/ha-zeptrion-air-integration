@@ -292,14 +292,11 @@ async def test_store_scene_by_action_and_button(hass: HomeAssistant, fake_zapp, 
     button = _eid(hass, "button", f"zapp_{device.serial}_ch1_blind_store_s2")
     assert er.async_get(hass).async_get(button).entity_category == "config"
 
-    # position unknown: refused with a hint to move up first (translated message)
-    with pytest.raises(HomeAssistantError) as err:
-        await hass.services.async_call(
-            DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 3}, blocking=True
-        )
-    assert err.value.translation_key == "store_position_unknown"
-    assert err.value.translation_placeholders == {"entity": hass.states.get(cover).name, "scene": "3"}
-    assert "Move the blind fully up" in str(err.value)
+    # position unknown: stored right away, like holding the scene key
+    await hass.services.async_call(
+        DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 4}, blocking=True
+    )
+    assert device.commands[-1] == (1, "store_s4")
     # coming from the top: stored right away
     await _key(hass, device, clock, 900.0, 5)
     await _value(hass, device, clock, 900.1, 100)
@@ -623,8 +620,10 @@ async def test_wall_key_release_stops_the_run(hass: HomeAssistant, fake_zapp, cl
     await hass.async_block_till_done()
 
 
-async def test_store_scene_coming_from_the_bottom_goes_via_the_top(hass: HomeAssistant, fake_zapp, clock) -> None:
-    """Stored from the bottom the zApp would replay ending upwards: go via the top first."""
+async def test_store_scene_coming_from_the_bottom(hass: HomeAssistant, fake_zapp, clock) -> None:
+    """Stored right away, nothing moves; a notification says the replay ends upwards."""
+    from homeassistant.components import persistent_notification
+
     device, host = fake_zapp
     entry = await _setup(hass, device, host, {"travel_up_ch1": 31.5, "travel_down_ch1": 31.0})
     cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
@@ -637,15 +636,23 @@ async def test_store_scene_coming_from_the_bottom_goes_via_the_top(hass: HomeAss
     await _value(hass, device, clock, 1040.1 + 0.4 * 31.5, 0)
     assert hass.states.get(cover).attributes["current_position"] == 40
 
+    sent = len(device.commands)
     clock.now = 1100.0
     await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 1}, blocking=True)
-    await _run_after_command(hass, device, clock, "open", 1100.2, 0.6 * 31.5)  # up to the top
-    # back down to 40 %: a timed move, ended by the zApp
-    await _wait_for(lambda: device.commands[-1][1].startswith("move_close_"))
-    await _value(hass, device, clock, 1130.0, 100)
-    await _value(hass, device, clock, 1130.0 + 0.6 * 31.0, 0)
-    await _wait_for(lambda: device.commands[-1] == (1, "store_s1"))
-    assert 38 <= hass.states.get(cover).attributes["current_position"] <= 42
+    assert device.commands[sent:] == [(1, "store_s1")]
+    assert hass.states.get(cover).attributes["current_position"] == 40
+    notes = persistent_notification._async_get_or_create_notifications(hass)
+    assert any("coming from the bottom" in note["message"] for note in notes.values())
+
+    # at the bottom itself (slats only) no notification
+    persistent_notification.async_dismiss(hass, f"zeptrion_air_scene_{entry.entry_id}_1")
+    await _key(hass, device, clock, 1200.0, 6)
+    await _value(hass, device, clock, 1200.1, 100)
+    await _value(hass, device, clock, 1231.1, 0)
+    await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 2}, blocking=True)
+    assert device.commands[-1] == (1, "store_s2")
+    notes = persistent_notification._async_get_or_create_notifications(hass)
+    assert not any("coming from the bottom" in note["message"] for note in notes.values())
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

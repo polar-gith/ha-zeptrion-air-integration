@@ -403,9 +403,6 @@
     "smartbutton_invalid": {
       "message": "The Smartbutton programme cannot be written: {error}"
     },
-    "store_position_unknown": {
-      "message": "{entity}: position unknown. Move the blind fully up, then to the wanted position, then store scene S{scene}."
-    },
     "write_name_failed": {
       "message": "{entity}: writing the name failed: {error}"
     }
