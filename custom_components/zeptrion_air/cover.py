@@ -1065,7 +1065,9 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         client = self.config_entry.runtime_data.client
         try:
             await getattr(client, f"async_channel_recall_s{scene}")(self._channel_id)
-            if scene in self._scenes:
+            # A recall while the motor runs: the zApp may ignore it (seen
+            # 29.11.26), and the stop of the current run is no scene end.
+            if scene in self._scenes and not self._motion.moving:
                 longest = sum(t for t in (self._travel.up, self._travel.down) if t) or MOVING_CHECK_DEFAULT_S
                 self._pending_scene = (scene, time.monotonic() + longest + MOVING_CHECK_MARGIN_S)
                 # nothing moves if the blind already stands there

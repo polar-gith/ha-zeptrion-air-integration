@@ -4,6 +4,8 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 
 ## Unreleased
 
+- Blinds: a scene recalled while the motor still runs no longer shows the stored values when that run stops; the zApp may ignore such a recall, and the blind showed the scene although it stood elsewhere.
+
 ## 2026.11.31 – 2026-11-29
 
 - Examples in the documentation and the setup and action texts use neutral names.

@@ -860,6 +860,19 @@ async def test_scene_stored_from_home_assistant_shows_its_values(hass: HomeAssis
     await hass.async_block_till_done()
     assert hass.states.get(cover).attributes["current_tilt_position"] == 0
 
+    # recalled while the motor still runs: the stop of that run is no scene end
+    clock.now = 1230.0
+    await hass.services.async_call("cover", "set_cover_position", {"entity_id": cover, "position": 60}, blocking=True)
+    await _value(hass, device, clock, 1230.1, 100)
+    clock.now = 1232.0
+    await hass.services.async_call(DOMAIN, "blind_recall_s1", {"entity_id": cover}, blocking=True)
+    await _value(hass, device, clock, 1233.0, 0)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=20))
+    await hass.async_block_till_done()
+    state = hass.states.get(cover)
+    assert state.attributes["current_position"] > 40
+    assert state.attributes["end_stop"] is None
+
     # position unknown: nothing to remember
     await _value(hass, device, clock, 1300.0, 100)
     await _value(hass, device, clock, 1305.0, 0)
