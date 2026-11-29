@@ -4,6 +4,9 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 
 ## Unreleased
 
+## 2026.11.31 – 2026-11-29
+
+- Examples in the documentation and the setup and action texts use neutral names.
 - Blinds: slats estimated a few percent open after closing count as closed, so the dead time applies when opening them again (identical steps showed 16 % or 60 % before).
 - Blinds: scenes stored from Home Assistant are remembered as the zApp replays them (height; slats as stored at an end stop, otherwise closed coming from the top and open coming from the bottom). Recalled from Home Assistant, the blind shows these values when its runs have ended, also when the zApp first runs back to its reference end stop. Attributes `scene_s1` … `scene_s4`.
 - Blinds: steps, slat tilt and *set position* always count with their commanded time; the reported start and end vary by a few tenths of a second over Wi-Fi, which made identical steps show different slat angles.

@@ -15,7 +15,7 @@ from aiohttp import WSMsgType, web
 
 @dataclass
 class FakeZapp:
-    serial: str = "21510211"
+    serial: str = "12345678"
     channels: dict[int, dict[str, str]] = field(
         default_factory=lambda: {
             1: {"name": "Blind", "group": "Living", "icon": "1443", "type": "00", "cat": "5"},
@@ -31,7 +31,7 @@ class FakeZapp:
     fail_commands_with_timeout: bool = False
     command_delay: float = 0.0
     http_down: bool = False
-    rssi_status: int = 200  # e.g. 500 like the 2018 firmware of zapp-22460015
+    rssi_status: int = 200  # e.g. 500 as seen once on a 3340-4-B
     rssi_dbm: int = -64
     smartbutton_prefix: str = "/zapi/smartbt"
 

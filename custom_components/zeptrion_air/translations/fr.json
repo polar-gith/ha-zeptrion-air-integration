@@ -3,13 +3,13 @@
     "step": {
       "user": {
         "title": "Ajouter un zApp",
-        "description": "Nom d'hôte (p. ex. `zapp-21510211.local`) ou adresse IP du zApp.",
+        "description": "Nom d'hôte (p. ex. `zapp-12345678.local`) ou adresse IP du zApp.",
         "data": {
           "hostname": "Nom d'hôte ou adresse IP",
           "step_duration_ms": "Durée d'un pas des stores (ms)"
         },
         "data_description": {
-          "hostname": "Nom d'hôte du zApp (`zapp-21510211.local`, sur l'étiquette de l'appareil) ou son adresse IP.",
+          "hostname": "Nom d'hôte du zApp (`zapp-12345678.local`, sur l'étiquette de l'appareil) ou son adresse IP.",
           "step_duration_ms": "Durée d'un pas vers le haut ou le bas pour les stores (100-32000 ms). Modifiable plus tard dans les options."
         }
       },
@@ -311,7 +311,7 @@
         },
         "actions": {
           "name": "Commandes",
-          "description": "Liste de stores ou de lumières de n'importe quel zApp, chacun avec entity_id et command, p. ex. entity_id cover.play_blind avec command recall_s1. Commandes : on, off, toggle, stop, open, close, recall_s1-recall_s4, dim_up, dim_down, move_open, move_close, et temporisées move_open_1500, move_close_1500, dim_up_1500, dim_down_1500 (durée en ms)."
+          "description": "Liste de stores ou de lumières de n'importe quel zApp, chacun avec entity_id et command, p. ex. entity_id cover.kitchen_blind avec command recall_s1. Commandes : on, off, toggle, stop, open, close, recall_s1-recall_s4, dim_up, dim_down, move_open, move_close, et temporisées move_open_1500, move_close_1500, dim_up_1500, dim_down_1500 (durée en ms)."
         },
         "requests": {
           "name": "Requêtes HTTP",

@@ -30,7 +30,7 @@ async def test_dhcp_new_device_asks_for_confirmation(hass: HomeAssistant) -> Non
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": config_entries.SOURCE_DHCP},
-        data=DhcpServiceInfo(ip="192.168.20.50", hostname="zapp-23040121", macaddress="aabbccddeeff"),
+        data=DhcpServiceInfo(ip="192.0.2.50", hostname="zapp-12345679", macaddress="aabbccddeeff"),
     )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "confirm"
@@ -39,35 +39,35 @@ async def test_dhcp_new_device_asks_for_confirmation(hass: HomeAssistant) -> Non
 async def test_dhcp_updates_ip_of_configured_device(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="23040121",
-        data={CONF_HOSTNAME: "192.168.20.40", CONF_IP_ADDRESS: "192.168.20.40"},
+        unique_id="12345679",
+        data={CONF_HOSTNAME: "192.0.2.40", CONF_IP_ADDRESS: "192.0.2.40"},
     )
     entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": config_entries.SOURCE_DHCP},
-        data=DhcpServiceInfo(ip="192.168.20.50", hostname="zapp-23040121", macaddress="aabbccddeeff"),
+        data=DhcpServiceInfo(ip="192.0.2.50", hostname="zapp-12345679", macaddress="aabbccddeeff"),
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
-    assert entry.data[CONF_HOSTNAME] == "192.168.20.50"
-    assert entry.data[CONF_IP_ADDRESS] == "192.168.20.50"
+    assert entry.data[CONF_HOSTNAME] == "192.0.2.50"
+    assert entry.data[CONF_IP_ADDRESS] == "192.0.2.50"
 
 
 async def test_dhcp_keeps_mdns_hostname(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="23040121",
-        data={CONF_HOSTNAME: "zapp-23040121.local", CONF_IP_ADDRESS: "192.168.20.40"},
+        unique_id="12345679",
+        data={CONF_HOSTNAME: "zapp-12345679.local", CONF_IP_ADDRESS: "192.0.2.40"},
     )
     entry.add_to_hass(hass)
     await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": config_entries.SOURCE_DHCP},
-        data=DhcpServiceInfo(ip="192.168.20.50", hostname="zapp-23040121", macaddress="aabbccddeeff"),
+        data=DhcpServiceInfo(ip="192.0.2.50", hostname="zapp-12345679", macaddress="aabbccddeeff"),
     )
-    assert entry.data[CONF_HOSTNAME] == "zapp-23040121.local"
-    assert entry.data[CONF_IP_ADDRESS] == "192.168.20.50"
+    assert entry.data[CONF_HOSTNAME] == "zapp-12345679.local"
+    assert entry.data[CONF_IP_ADDRESS] == "192.0.2.50"
 
 
 async def test_http_service_of_other_device_is_ignored(hass: HomeAssistant) -> None:
@@ -79,8 +79,8 @@ async def test_http_service_of_other_device_is_ignored(hass: HomeAssistant) -> N
         DOMAIN,
         context={"source": config_entries.SOURCE_ZEROCONF},
         data=ZeroconfServiceInfo(
-            ip_address=ip_address("192.168.20.60"),
-            ip_addresses=[ip_address("192.168.20.60")],
+            ip_address=ip_address("192.0.2.60"),
+            ip_addresses=[ip_address("192.0.2.60")],
             hostname="printer.local.",
             name="printer._http._tcp.local.",
             port=80,
@@ -96,7 +96,7 @@ async def test_reconfigure_changes_the_address(hass: HomeAssistant, fake_zapp) -
     device, host = fake_zapp
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id=device.serial, minor_version=2,
-        data={CONF_HOSTNAME: "192.168.20.40"},
+        data={CONF_HOSTNAME: "192.0.2.40"},
     )
     entry.add_to_hass(hass)
     result = await entry.start_reconfigure_flow(hass)
@@ -116,7 +116,7 @@ async def test_reconfigure_refuses_another_zapp(hass: HomeAssistant, fake_zapp) 
     _device, host = fake_zapp
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id="99999999", minor_version=2,
-        data={CONF_HOSTNAME: "192.168.20.40"},
+        data={CONF_HOSTNAME: "192.0.2.40"},
     )
     entry.add_to_hass(hass)
     result = await entry.start_reconfigure_flow(hass)
@@ -125,7 +125,7 @@ async def test_reconfigure_refuses_another_zapp(hass: HomeAssistant, fake_zapp) 
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "wrong_device"
-    assert entry.data[CONF_HOSTNAME] == "192.168.20.40"
+    assert entry.data[CONF_HOSTNAME] == "192.0.2.40"
 
 
 # ----------------------------------------------------------------- user flow
@@ -194,8 +194,8 @@ async def test_user_flow_errors(hass: HomeAssistant, side_effect, answer, error)
 
 def _zeroconf(hostname: str) -> ZeroconfServiceInfo:
     return ZeroconfServiceInfo(
-        ip_address=ip_address("192.168.20.61"),
-        ip_addresses=[ip_address("192.168.20.61")],
+        ip_address=ip_address("192.0.2.61"),
+        ip_addresses=[ip_address("192.0.2.61")],
         hostname=hostname,
         name=f"{hostname.split('.')[0]}._zapp._tcp.local.",
         port=80,
@@ -206,26 +206,26 @@ def _zeroconf(hostname: str) -> ZeroconfServiceInfo:
 
 async def test_zeroconf_new_zapp_asks_for_confirmation(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=_zeroconf("zapp-23040121.local.")
+        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=_zeroconf("zapp-12345679.local.")
     )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "confirm"
     flow = hass.config_entries.flow.async_get(result["flow_id"])
-    assert flow["context"]["unique_id"] == "23040121"
-    assert flow["context"]["title_placeholders"] == {"name": "zapp-23040121"}
+    assert flow["context"]["unique_id"] == "12345679"
+    assert flow["context"]["title_placeholders"] == {"name": "zapp-12345679"}
 
 
 async def test_zeroconf_updates_configured_zapp(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id="23040121",
-        data={CONF_HOSTNAME: "zapp-23040121.local", CONF_IP_ADDRESS: "192.168.20.40"},
+        domain=DOMAIN, unique_id="12345679",
+        data={CONF_HOSTNAME: "zapp-12345679.local", CONF_IP_ADDRESS: "192.0.2.40"},
     )
     entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=_zeroconf("zapp-23040121.local.")
+        DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=_zeroconf("zapp-12345679.local.")
     )
     assert result["type"] is FlowResultType.ABORT
-    assert entry.data[CONF_IP_ADDRESS] == "192.168.20.61"
+    assert entry.data[CONF_IP_ADDRESS] == "192.0.2.61"
 
 
 async def test_zeroconf_hostname_without_serial(hass: HomeAssistant) -> None:
@@ -240,7 +240,7 @@ async def test_dhcp_other_host_is_ignored(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": config_entries.SOURCE_DHCP},
-        data=DhcpServiceInfo(ip="192.168.20.70", hostname="printer", macaddress="aabbccddee00"),
+        data=DhcpServiceInfo(ip="192.0.2.70", hostname="printer", macaddress="aabbccddee00"),
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "not_zeptrion_device"
@@ -275,7 +275,7 @@ async def test_confirm_errors(hass: HomeAssistant, side_effect, answer, error) -
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": config_entries.SOURCE_DHCP},
-        data=DhcpServiceInfo(ip="192.168.20.50", hostname="zapp-23040121", macaddress="aabbccddeeff"),
+        data=DhcpServiceInfo(ip="192.0.2.50", hostname="zapp-12345679", macaddress="aabbccddeeff"),
     )
     with patch(
         "custom_components.zeptrion_air.config_flow.ZeptrionAirApiClient.async_get_device_identification",
@@ -291,7 +291,7 @@ async def test_reconfigure_cannot_connect(hass: HomeAssistant, fake_zapp) -> Non
     device, host = fake_zapp
     device.http_down = True
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id=device.serial, minor_version=4, data={CONF_HOSTNAME: "192.168.20.40"}
+        domain=DOMAIN, unique_id=device.serial, minor_version=4, data={CONF_HOSTNAME: "192.0.2.40"}
     )
     entry.add_to_hass(hass)
     result = await entry.start_reconfigure_flow(hass)
@@ -338,7 +338,7 @@ async def test_options_flow_with_blind(hass: HomeAssistant, fake_zapp) -> None:
 )
 async def test_reconfigure_errors(hass: HomeAssistant, side_effect, answer) -> None:
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id="23040121", minor_version=4, data={CONF_HOSTNAME: "192.168.20.40"}
+        domain=DOMAIN, unique_id="12345679", minor_version=4, data={CONF_HOSTNAME: "192.0.2.40"}
     )
     entry.add_to_hass(hass)
     result = await entry.start_reconfigure_flow(hass)
@@ -347,6 +347,6 @@ async def test_reconfigure_errors(hass: HomeAssistant, side_effect, answer) -> N
         side_effect=side_effect,
         return_value=answer,
     ):
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOSTNAME: "192.168.20.41"})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOSTNAME: "192.0.2.41"})
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "unknown"}

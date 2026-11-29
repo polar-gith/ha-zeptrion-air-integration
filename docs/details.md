@@ -96,7 +96,7 @@ One event entity per zApp with event types `key_<n>_press` / `key_<n>_release` f
 triggers:
   - trigger: event.received
     target:
-      entity_id: event.zapp_21510211_wall_keys
+      entity_id: event.zapp_12345678_wall_keys
     options:
       event_type:
         - key_5_press
@@ -128,11 +128,11 @@ action: zeptrion_air.program_smartbutton
 data:
   device_id: <zApp device>
   actions:
-    - entity_id: cover.play_blind
+    - entity_id: cover.kitchen_blind
       command: recall_s1
-    - entity_id: cover.corridor_ug_blind
+    - entity_id: cover.dining_blind
       command: recall_s1
-    - entity_id: cover.gym_sleep_blind
+    - entity_id: cover.terrace_blind
       command: recall_s1
 ```
 

@@ -149,7 +149,7 @@ program_smartbutton:
         device:
           integration: zeptrion_air
     actions:
-      example: "[{entity_id: cover.play_blind, command: recall_s1}]"
+      example: "[{entity_id: cover.kitchen_blind, command: recall_s1}]"
       selector:
         object:
     requests:
