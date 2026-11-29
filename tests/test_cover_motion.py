@@ -317,6 +317,9 @@ def test_slat_dead_time() -> None:
     motion.tilt = 100.0
     assert motion.seconds_for(50) == ("up", 0.5 * (59.0 - 1.2))
     assert CoverMotion(tilt_time=0.5, tilt_dead_time=-1.0).tilt_dead_time == 0.0
+    # an estimate of a few percent after closing still counts as closed
+    nearly = CoverMotion(position=50.0, tilt_time=1.2, tilt=3.0, tilt_dead_time=0.35)
+    assert nearly.seconds_for_tilt(50) == ("up", 0.35 + 0.47 * 0.85)
     # a dead time longer than the tilt time is capped
     capped = CoverMotion(position=0.0, tilt_time=0.3, tilt=0.0, tilt_dead_time=1.0)
     assert capped.seconds_for_tilt(100) == ("up", 0.3)

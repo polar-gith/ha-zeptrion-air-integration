@@ -50,6 +50,9 @@ MIN_SAMPLES = 2
 # 400-500 ms steps). A start this soon after such a run, without a command or
 # key of its own, and this short, is that repeated report: it changes nothing.
 ECHO_WINDOW_S = 1.0
+# Slats estimated below this are treated as closed (dead time when opening):
+# the estimate after closing can stay a few percent above 0.
+CLOSED_TILT = 5.0
 ECHO_MAX_S = 1.0
 
 
@@ -516,7 +519,7 @@ class CoverMotion:
         """Dead time of a slat turn: only when opening from fully closed (or unknown)."""
         if direction != "up" or self.tilt_time is None:
             return 0.0
-        if start_tilt is not None and start_tilt >= 0.5:
+        if start_tilt is not None and start_tilt >= CLOSED_TILT:
             return 0.0
         return self._capped_dead_time()
 
