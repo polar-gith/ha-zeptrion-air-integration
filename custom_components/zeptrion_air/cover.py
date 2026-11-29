@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
@@ -50,6 +51,7 @@ from .const import (
     DEFAULT_STEP_DURATION_MS,
     SIGNAL_AVAILABILITY,
     SIGNAL_KEY_EVENT,
+    SIGNAL_SMARTBUTTON_COMMAND,
     SIGNAL_TRAVEL_TIMES,
     ZEPTRION_AIR_WEBSOCKET_MESSAGE,
     CONF_AUTO_TRAVEL_TIMES,
@@ -65,7 +67,7 @@ from .cover_motion import CoverMotion, Run, TravelTimes, TravelTimeSamples
 from .learning import async_store_travel_times
 
 AUTO_SAMPLES_KEPT = 5
-from .smartfront import KeyEvent
+from .smartfront import Direction, KeyEvent
 
 # Timed commands move_open_<ms> / move_close_<ms> accept 100-32000 ms.
 MAX_TIMED_MOVE_MS = 32000
@@ -85,6 +87,7 @@ SOURCE_HINT_S = 5.0
 # the last run ended (the zApp runs to its reference end stop, then back), or
 # after SCENE_NO_START_S when nothing moves at all.
 SCENE_SETTLE_S = 2.0
+_TIMED_MOVE = re.compile(r"(move_open|move_close)_(\d{3,5})")
 SCENE_NO_START_S = 4.0
 # Store from the bottom: hint only from this height up (below, the slats
 # themselves are the point of the scene).
@@ -432,6 +435,13 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
                 self._reload_travel_times,
             )
         )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_SMARTBUTTON_COMMAND.format(self.unique_id),
+                self._handle_smartbutton_command,
+            )
+        )
         self.async_on_remove(self._cancel_timers)
 
 
@@ -620,9 +630,11 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         if value == 100:
             if not self._motion.moving:
                 hint = self._source_hint
-                self._started_by = (
-                    hint[0] if hint is not None and now - hint[1] <= SOURCE_HINT_S else "other"
-                )
+                if hint is not None and now - hint[1] <= SOURCE_HINT_S:
+                    self._started_by = hint[0]
+                elif self._pending_scene is None:
+                    self._started_by = "other"
+                # else: the run back of a recalled scene, started by the same
                 self._source_hint = None
             self._motion.on_value(100, now)
             self._cancel_scene_apply()
@@ -1057,6 +1069,43 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         _LOGGER.debug("Blind %s: scene S%s ended at its stored values %s", self._channel_name, scene, values)
         self.async_write_ha_state()
 
+    @callback
+    def _expect_scene(self, scene: int) -> None:
+        """A recall was sent: show the stored values once its runs have ended."""
+        # A recall while the motor runs: the zApp may ignore it (seen
+        # 29.11.26), and the stop of the current run is no scene end.
+        if scene not in self._scenes or self._motion.moving:
+            return
+        longest = sum(t for t in (self._travel.up, self._travel.down) if t) or MOVING_CHECK_DEFAULT_S
+        self._pending_scene = (scene, time.monotonic() + longest + MOVING_CHECK_MARGIN_S)
+        # nothing moves if the blind already stands there
+        self._schedule_scene_apply(SCENE_NO_START_S)
+
+    @callback
+    def _handle_smartbutton_command(self, command: str) -> None:
+        """A Smartbutton programmed from Home Assistant sends this command now."""
+        now = time.monotonic()
+        if command.startswith("recall_s") and command[-1] in "1234":
+            self._motion.scene_hint(now)
+            self._mark_source("smartbutton")
+            self._expect_scene(int(command[-1]))
+            return
+        direction: dict[str, Direction] = {
+            "open": "up", "move_open": "up", "close": "down", "move_close": "down",
+        }
+        if command == "stop":
+            self._motion.stop_requested(now)
+        elif command in direction:
+            self._motion.stop_requested(now)
+            self._motion.hint(direction[command], now)
+        elif (match := _TIMED_MOVE.fullmatch(command)) is not None:
+            self._motion.hint(
+                direction[match.group(1)], now, timed=True, seconds=int(match.group(2)) / 1000
+            )
+        else:
+            return
+        self._mark_source("smartbutton")
+
     async def _async_recall_scene(self, scene: int) -> None:
         """Recall scene S1-S4 of the blind."""
         _LOGGER.debug("Recalling S%s for blind %s (Channel %s)", scene, self._channel_name, self._channel_id)
@@ -1065,13 +1114,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         client = self.config_entry.runtime_data.client
         try:
             await getattr(client, f"async_channel_recall_s{scene}")(self._channel_id)
-            # A recall while the motor runs: the zApp may ignore it (seen
-            # 29.11.26), and the stop of the current run is no scene end.
-            if scene in self._scenes and not self._motion.moving:
-                longest = sum(t for t in (self._travel.up, self._travel.down) if t) or MOVING_CHECK_DEFAULT_S
-                self._pending_scene = (scene, time.monotonic() + longest + MOVING_CHECK_MARGIN_S)
-                # nothing moves if the blind already stands there
-                self._schedule_scene_apply(SCENE_NO_START_S)
+            self._expect_scene(scene)
         except Exception as e:
             _LOGGER.error("Recalling S%s for blind %s failed: %s", scene, self._channel_name, e)
             raise HomeAssistantError(

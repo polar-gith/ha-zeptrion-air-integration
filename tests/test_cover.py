@@ -894,3 +894,92 @@ def test_scene_values_from_restored_attributes() -> None:
     }
     assert _scene_values({"tilt": 3}) is None
     assert _scene_values("nonsense") is None
+
+
+async def _program(hass: HomeAssistant, device, hub_id: str, key: int, data: dict) -> None:
+    """Program the Smartbutton ``key`` with ``data`` (actions and/or requests)."""
+    device.smartbutton_press.clear()
+    await hass.services.async_call(
+        DOMAIN, "program_smartbutton", {"device_id": hub_id, "wait": 10, **data}, blocking=True
+    )
+    await _wait_for(lambda: device.smartbutton_programming)
+    count = len(device.smartbutton_programmes)
+    await device.press(key, release_after=0.01)  # blinking: this press runs no programme
+    device.smartbutton_press.set()
+    await _wait_for(lambda: len(device.smartbutton_programmes) > count and not device.smartbutton_programming)
+    await asyncio.sleep(0.05)
+    await hass.async_block_till_done()
+
+
+async def test_smartbutton_programmed_from_home_assistant_is_followed(hass: HomeAssistant, fake_zapp, clock) -> None:
+    """A Smartbutton programmed from HA is followed like a command of its own."""
+    from datetime import timedelta
+
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    device, host = fake_zapp
+    entry = await _setup(
+        hass, device, host, {"travel_up_ch1": 61.0, "travel_down_ch1": 59.0, "tilt_time_ch1": 1.2}
+    )
+    hub = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, device.serial), entry.entry_id)
+    cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
+    uid = f"zapp_{device.serial}_ch1"
+
+    # keys 3 and 4 are Smartbuttons on the fake front
+    await _program(hass, device, hub.id, 3, {"actions": [{"entity_id": cover, "command": "move_close_5000"}]})
+    await _program(
+        hass, device, hub.id, 4,
+        {"actions": [{"entity_id": cover, "command": "recall_s1"}],
+         "requests": [{"req": "GET", "loc": "192.0.2.5", "pth": "/x"}]},
+    )
+    assert entry.data["smartbuttons"] == {
+        "3": [{"unique_id": uid, "command": "move_close_5000"}],
+        "4": [{"unique_id": uid, "command": "recall_s1"}],
+    }
+    assert "last_run" not in hass.states.get(cover).attributes  # the presses while programming moved nothing
+
+    # from the top, the Smartbutton runs 5 s down: started by it, commanded time counts
+    await _key(hass, device, clock, 1000.0, 5)
+    await _value(hass, device, clock, 1000.1, 100)
+    await _value(hass, device, clock, 1061.1, 0)
+    await _key(hass, device, clock, 1100.0, 3)
+    await _value(hass, device, clock, 1100.1, 100)
+    await _value(hass, device, clock, 1105.4, 0)  # reported late
+    state = hass.states.get(cover)
+    assert state.attributes["last_run"]["started_by"] == "smartbutton"
+    assert state.attributes["current_position"] == round(100 - (5.0 - 1.2) / (59.0 - 1.2) * 100)
+    assert state.attributes["current_tilt_position"] == 0
+
+    # S1 stored from HA at the bottom with slats tilted, recalled by the Smartbutton
+    clock.now = 1110.0
+    await hass.services.async_call("cover", "close_cover", {"entity_id": cover}, blocking=True)
+    await _value(hass, device, clock, 1110.1, 100)
+    await _value(hass, device, clock, 1170.0, 0)
+    clock.now = 1180.0
+    await hass.services.async_call(DOMAIN, "blind_up_step", {"entity_id": cover, "duration": 600}, blocking=True)
+    await _value(hass, device, clock, 1180.1, 100)
+    await _value(hass, device, clock, 1180.7, 0)
+    await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 1}, blocking=True)
+    clock.now = 1190.0
+    await hass.services.async_call("cover", "set_cover_tilt_position", {"entity_id": cover, "tilt_position": 100}, blocking=True)
+    await _value(hass, device, clock, 1190.1, 100)
+    await _value(hass, device, clock, 1190.8, 0)
+    await _key(hass, device, clock, 1200.0, 4)
+    await _value(hass, device, clock, 1200.1, 100)
+    await _value(hass, device, clock, 1201.4, 0)
+    await _value(hass, device, clock, 1201.6, 100)
+    await _value(hass, device, clock, 1202.2, 0)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3))
+    await hass.async_block_till_done()
+    state = hass.states.get(cover)
+    assert state.attributes["current_tilt_position"] == 29
+    assert state.attributes["last_run"]["started_by"] == "smartbutton"
+
+    # reprogrammed with raw requests only: nothing left to follow on that key
+    await _program(hass, device, hub.id, 3, {"requests": [{"req": "GET", "loc": "192.0.2.5", "pth": "/y"}]})
+    assert entry.data["smartbuttons"] == {"4": [{"unique_id": uid, "command": "recall_s1"}]}
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

@@ -47,6 +47,8 @@ from .const import (
     PLATFORMS as ZEPTRION_PLATFORMS,
     SIGNAL_AVAILABILITY,
     SIGNAL_KEY_EVENT,
+    SIGNAL_SMARTBUTTON_COMMAND,
+    CONF_SMARTBUTTONS,
     SIGNAL_LEGACY_KEYS,
     CONF_LEGACY_KEYS,
     MAX_LEGACY_KEYS,
@@ -466,6 +468,18 @@ def _async_start_event_stream(
                 async_dispatcher_send(hass, SIGNAL_LEGACY_KEYS.format(entry.entry_id), count, event)
                 return  # the event entity fires this first press once it is added
         async_dispatcher_send(hass, SIGNAL_KEY_EVENT.format(entry.entry_id), event)
+        if (
+            event.pressed
+            and event.function is not None
+            and event.function.kind == "smartbutton"
+            and not runtime_data.smartbutton_programming
+        ):
+            # A programme set from Home Assistant: tell its targets what comes.
+            programme = entry.data.get(CONF_SMARTBUTTONS, {}).get(str(event.key), [])
+            for action in programme:
+                async_dispatcher_send(
+                    hass, SIGNAL_SMARTBUTTON_COMMAND.format(action["unique_id"]), action["command"]
+                )
 
     @callback
     def _mark_unavailable(_now: Any) -> None:

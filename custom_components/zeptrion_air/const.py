@@ -78,6 +78,10 @@ MAX_PARALLEL_REQUESTS: int = 2
 # Dispatcher signals (formatted with the config entry id)
 SIGNAL_AVAILABILITY: str = "zeptrion_air_availability_{}"
 SIGNAL_KEY_EVENT: str = "zeptrion_air_key_event_{}"
+# A remembered Smartbutton programme was pressed: one signal per target entity (unique_id)
+SIGNAL_SMARTBUTTON_COMMAND: str = "zeptrion_air_smartbutton_command_{}"
+# Entry data: Smartbutton programmes set from Home Assistant, {"<key>": [{"unique_id", "command"}]}
+CONF_SMARTBUTTONS: str = "smartbuttons"
 # Older button faces without /zapi/smartfront/id: keys learnt from the event stream
 SIGNAL_LEGACY_KEYS: str = "zeptrion_air_legacy_keys_{}"
 CONF_LEGACY_KEYS: str = "legacy_keys"

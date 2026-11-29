@@ -211,6 +211,57 @@ async def test_program_smartbutton_without_press_changes_nothing(hass: HomeAssis
     await _unload(hass, entry)
 
 
+async def test_smartbutton_programme_remembered_for_lights(hass: HomeAssistant, fake_zapp) -> None:
+    """A light scene recalled by a Smartbutton programmed from HA shows its brightness."""
+    from unittest.mock import patch
+
+    device, host = fake_zapp
+    device.channels[2]["cat"] = "3"  # dimmer
+    entry = await _setup(hass, device, host)
+    await _wait_for(lambda: entry.runtime_data.websocket_listener.connected)
+    hub = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, device.serial), entry.entry_id)
+    cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
+    light = _eid(hass, "light", f"zapp_{device.serial}_ch2_light")
+    await hass.services.async_call("light", "turn_on", {"entity_id": light, "brightness": 102}, blocking=True)
+    await hass.services.async_call(DOMAIN, "light_store_scene", {"entity_id": light, "scene": 1}, blocking=True)
+    await hass.services.async_call("light", "turn_off", {"entity_id": light}, blocking=True)
+
+    # the zApp does not report the pressed key: the programme is not remembered
+    with patch("custom_components.zeptrion_air.services.KEY_REPORT_WAIT_S", 0.05):
+        await hass.services.async_call(
+            DOMAIN, "program_smartbutton",
+            {"device_id": hub.id, "actions": [{"entity_id": light, "command": "recall_s1"}], "wait": 10},
+            blocking=True,
+        )
+        await _wait_for(lambda: device.smartbutton_programming)
+        device.smartbutton_press.set()
+        await _wait_for(lambda: device.smartbutton_programmes and not device.smartbutton_programming)
+        await hass.async_block_till_done()
+    assert "smartbuttons" not in entry.data
+
+    device.smartbutton_press.clear()
+    await hass.services.async_call(
+        DOMAIN, "program_smartbutton",
+        {"device_id": hub.id, "wait": 10, "actions": [
+            {"entity_id": light, "command": "recall_s1"},
+            {"entity_id": cover, "command": "stop"},
+            {"entity_id": cover, "command": "toggle"},
+        ]},
+        blocking=True,
+    )
+    await _wait_for(lambda: device.smartbutton_programming)
+    await device.press(3, release_after=0.01)
+    device.smartbutton_press.set()
+    await _wait_for(lambda: "3" in entry.data.get("smartbuttons", {}))
+    await _wait_for(lambda: not device.smartbutton_programming)
+    assert hass.states.get(light).state == "off"  # the press while programming ran nothing
+
+    await device.press(3, release_after=0.01)
+    await _wait_for(lambda: hass.states.get(light).state == "on")
+    assert hass.states.get(light).attributes["brightness"] == 102
+    await _unload(hass, entry)
+
+
 async def test_write_name_to_zapp(hass: HomeAssistant, fake_zapp) -> None:
     device, host = fake_zapp
     entry = await _setup(hass, device, host)

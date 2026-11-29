@@ -28,6 +28,8 @@ class ZeptrionAirData:
     smartfront: dict[str, Any] | None = None
     keys: tuple[KeyFunction, ...] = ()
     leds: "SmartfrontLeds | None" = None
+    # True while a Smartbutton waits to be programmed (its press runs no programme)
+    smartbutton_programming: bool = False
     # Event stream state: entities become unavailable only after the grace period
     available: bool = True
     stream_down: bool = False

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 import re
 from typing import Any
@@ -9,13 +11,13 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.service import async_extract_entity_ids
 
 from .api import (
@@ -28,11 +30,14 @@ from .api import (
 from .const import (
     CONF_HOSTNAME,
     CONF_IP_ADDRESS,
+    CONF_SMARTBUTTONS,
     DOMAIN,
+    SIGNAL_KEY_EVENT,
     SERVICE_PROGRAM_SMARTBUTTON,
     SERVICE_WRITE_NAME,
     SIGNAL_CHANNEL_DESCRIPTOR,
 )
+from .smartfront import KeyEvent
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,6 +49,8 @@ _PLAIN_COMMANDS = {
 _TIMED_COMMAND = re.compile(r"(move_open|move_close|dim_up|dim_down|dim)_(\d{3,5})")
 _CHANNEL_UID = re.compile(r"zapp_(\d+)_ch(\d)(?:_light)?$")
 _REQUEST_KEYS = ("req", "loc", "pth", "typ", "hdr", "prt", "bdy")
+# The key press may reach Home Assistant shortly after prgn answers.
+KEY_REPORT_WAIT_S = 2.0
 
 
 def valid_command(value: Any) -> str:
@@ -98,6 +105,11 @@ def _host_of(entry: ConfigEntry) -> str:
     return str(entry.data.get(CONF_IP_ADDRESS) or entry.data.get(CONF_HOSTNAME))
 
 
+def _unique_id_of(hass: HomeAssistant, entity_id: str) -> str:
+    reg_entry = er.async_get(hass).async_get(entity_id)
+    return reg_entry.unique_id if reg_entry is not None else entity_id
+
+
 def _request_for_action(hass: HomeAssistant, entity_id: str, command: str) -> dict[str, str]:
     reg_entry = er.async_get(hass).async_get(entity_id)
     if reg_entry is None or reg_entry.platform != DOMAIN or not reg_entry.config_entry_id:
@@ -123,6 +135,11 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
     requests: list[dict[str, str]] = [
         _request_for_action(hass, a["entity_id"], a["command"]) for a in call.data.get("actions", [])
     ]
+    # What Home Assistant remembers for the pressed key (raw requests it cannot follow)
+    remembered = [
+        {"unique_id": _unique_id_of(hass, a["entity_id"]), "command": a["command"]}
+        for a in call.data.get("actions", [])
+    ]
     requests += [dict(r) for r in call.data.get("requests", [])]
     try:
         compact_smartbutton_requests(requests)  # size check before anything blinks
@@ -139,24 +156,60 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
     )
 
     async def _run() -> None:
+        key_pressed = asyncio.Event()
+        keys: list[int] = []
+
+        @callback
+        def _on_key(event: KeyEvent) -> None:
+            if event.pressed and event.function is not None and event.function.kind == "smartbutton":
+                keys.append(event.key)
+                key_pressed.set()
+
+        unsubscribe = async_dispatcher_connect(hass, SIGNAL_KEY_EVENT.format(entry.entry_id), _on_key)
+        runtime.smartbutton_programming = True
         try:
             pressed = await runtime.client.async_smartbutton_program(requests, wait_s=wait)
+            if pressed and not keys:
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(key_pressed.wait(), KEY_REPORT_WAIT_S)
         except ZeptrionAirApiClientNotFoundError:
             message = f"{entry.title}: this Smartfront cannot be programmed from Home Assistant."
         except (ZeptrionAirApiClientError, ValueError) as err:
             message = f"{entry.title}: programming failed: {err}"
         else:
-            message = (
-                f"{entry.title}: Smartbutton programmed with {len(requests)} request(s)."
-                if pressed
-                else f"{entry.title}: no Smartbutton was pressed within {wait} s; nothing changed."
-            )
+            if not pressed:
+                message = f"{entry.title}: no Smartbutton was pressed within {wait} s; nothing changed."
+            elif keys:
+                _remember_programme(hass, entry, keys[0], remembered)
+                message = (
+                    f"{entry.title}: Smartbutton {keys[0]} programmed with {len(requests)} request(s)."
+                )
+            else:
+                message = (
+                    f"{entry.title}: Smartbutton programmed with {len(requests)} request(s). "
+                    "The zApp did not report which one, so Home Assistant does not know its programme."
+                )
+        finally:
+            unsubscribe()
+            runtime.smartbutton_programming = False
         _LOGGER.info(message)
         persistent_notification.async_create(
             hass, message, title="Zeptrion Air: program Smartbutton", notification_id=notification_id
         )
 
     entry.async_create_background_task(hass, _run(), f"{DOMAIN} program smartbutton")
+
+
+def _remember_programme(
+    hass: HomeAssistant, entry: ConfigEntry, key: int, actions: list[dict[str, str]]
+) -> None:
+    """Keep what a Smartbutton sends, so its press is followed like a command."""
+    programmes = dict(entry.data.get(CONF_SMARTBUTTONS, {}))
+    if actions:
+        programmes[str(key)] = actions
+    else:
+        programmes.pop(str(key), None)  # only raw requests: nothing to follow
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_SMARTBUTTONS: programmes})
 
 
 def async_setup_services(hass: HomeAssistant) -> None:

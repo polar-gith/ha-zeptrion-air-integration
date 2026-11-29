@@ -37,6 +37,7 @@ from .const import (
     SERVICE_LIGHT_RECALL_SCENE,
     SERVICE_LIGHT_STORE_SCENE,
     SIGNAL_AVAILABILITY,
+    SIGNAL_SMARTBUTTON_COMMAND,
     ZEPTRION_AIR_WEBSOCKET_MESSAGE,
 )
 
@@ -292,6 +293,13 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
                 self.async_write_ha_state,
             )
         )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_SMARTBUTTON_COMMAND.format(self.unique_id),
+                self._handle_smartbutton_command,
+            )
+        )
 
         if (extra := await self.async_get_last_extra_data()) is not None:
             data = extra.as_dict()
@@ -339,8 +347,8 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
             self._scenes[scene] = (self._attr_brightness or 255) if self._is_dimmer else 255
         self.async_write_ha_state()
 
-    async def async_light_recall_scene(self, scene: int) -> None:
-        """Recall scene S1-S4; the zApp sets on/off and the dim level."""
+    @callback
+    def _show_scene(self, scene: int) -> None:
         stored = self._scenes.get(scene)
         if stored is not None:
             # Optimistic: the push that follows only says on (100) or off (0)
@@ -349,6 +357,16 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
                 self._attr_brightness = stored
                 self._last_nonzero_brightness = stored
             self.async_write_ha_state()
+
+    @callback
+    def _handle_smartbutton_command(self, command: str) -> None:
+        """A Smartbutton programmed from Home Assistant recalls a scene of this light."""
+        if command.startswith("recall_s") and command[-1] in "1234":
+            self._show_scene(int(command[-1]))
+
+    async def async_light_recall_scene(self, scene: int) -> None:
+        """Recall scene S1-S4; the zApp sets on/off and the dim level."""
+        self._show_scene(scene)
         try:
             await self.config_entry.runtime_data.client.async_channel_recall_s(
                 self._channel_id, scene
