@@ -12,7 +12,7 @@ Control your **Feller zeptrionAIR** switches (zApps) from Home Assistant: blinds
 
 ## What you get
 
-- **Blinds and awnings:** open, close, stop, position and slats, scenes S1–S4. Travel times are learned by themselves.
+- **Blinds and awnings:** open, close, stop, position and slats, scenes S1–S4. Travel times are learned by themselves. Tested with blinds from different manufacturers.
 - **Lights and dimmers:** on, off, brightness, scenes S1–S4.
 - **Wall keys and Smartbuttons:** every key press can start an automation.
 - **Smartfront:** temperature and light sensors, and the key LEDs in any colour, e.g. red while a window is open.
