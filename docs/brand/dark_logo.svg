@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+<g transform="translate(-5.5 0)"><rect fill="none" stroke="#E8384F" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" x="58" y="14" width="74" height="82" rx="10"/>
+<rect fill="none" stroke="#E8384F" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" x="67" y="23" width="56" height="28" rx="5"/>
+<rect fill="none" stroke="#E8384F" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" x="67" y="59" width="56" height="28" rx="5"/>
+<circle cx="147" cy="55" r="6.5" fill="#E8384F"/>
+<path fill="none" stroke="#E8384F" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="M159.7 42.3 A 18 18 0 0 1 159.7 67.7"/>
+<path fill="none" stroke="#E8384F" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="M169.6 32.4 A 32 32 0 0 1 169.6 77.6"/>
+<path fill="none" stroke="#E8384F" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="M179.5 22.5 A 46 46 0 0 1 179.5 87.5"/></g>
+<text x="120" y="158" text-anchor="middle" font-family="Courgette" font-size="41.5" fill="#E8384F">zeptrionAir</text>
+<text x="120" y="192" text-anchor="middle" font-family="Inter" font-weight="500" font-size="19" fill="#E8384F">for Feller</text>
+<text x="120" y="218" text-anchor="middle" font-family="Inter" font-size="16" fill="#A8A8A8">custom integration</text>
+</svg>

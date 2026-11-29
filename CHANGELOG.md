@@ -4,6 +4,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 
 ## Unreleased
 
+- New own logo and icon (light and dark) instead of the Feller logo, which Feller asked not to use. Sources in `docs/brand/`; lettering in Courgette (SIL Open Font License).
 - Smartbuttons programmed from Home Assistant are remembered. Their press is followed like a command from Home Assistant: blinds know the direction and commanded time (`started_by: smartbutton`), and recalled scenes stored from Home Assistant show their stored values, for blinds and lights. The notification names the programmed Smartbutton.
 - Blinds: the run back of a recalled scene counts as started by whoever recalled it (it showed `other`).
 - Blinds: a scene recalled while the motor still runs no longer shows the stored values when that run stops; the zApp may ignore such a recall, and the blind showed the scene although it stood elsewhere.
