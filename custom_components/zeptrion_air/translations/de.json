@@ -64,7 +64,11 @@
           "tilt_time_ch1": "Kanal 1: Wendezeit Lamellen (s)",
           "tilt_time_ch2": "Kanal 2: Wendezeit Lamellen (s)",
           "tilt_time_ch3": "Kanal 3: Wendezeit Lamellen (s)",
-          "tilt_time_ch4": "Kanal 4: Wendezeit Lamellen (s)"
+          "tilt_time_ch4": "Kanal 4: Wendezeit Lamellen (s)",
+          "tilt_dead_time_ch1": "Kanal 1: Totzeit der Lamellen beim Öffnen (ms)",
+          "tilt_dead_time_ch2": "Kanal 2: Totzeit der Lamellen beim Öffnen (ms)",
+          "tilt_dead_time_ch3": "Kanal 3: Totzeit der Lamellen beim Öffnen (ms)",
+          "tilt_dead_time_ch4": "Kanal 4: Totzeit der Lamellen beim Öffnen (ms)"
         },
         "data_description": {
           "step_duration_ms": "Dauer eines einzelnen Auf-/Ab-Schritts der Storen (100-32000 ms).",
@@ -77,10 +81,14 @@
           "travel_up_ch4": "Volle Fahrzeit der Store; 0 = unbekannt (keine Position). Wird aus vollen Fahrten automatisch übernommen oder mit dem Knopf «Calibrate» eingemessen.",
           "travel_down_ch4": "Volle Fahrzeit der Store; 0 = unbekannt (keine Position). Wird aus vollen Fahrten automatisch übernommen oder mit dem Knopf «Calibrate» eingemessen.",
           "auto_travel_times": "Die zApp schaltet eine Store ab, wenn sie am Endanschlag ankommt. Eine ungestoppte Fahrt von einem Ende zum anderen dauert deshalb genau die Fahrzeit; sie wird automatisch übernommen.",
-          "tilt_time_ch1": "Zeit, in der die Lamellen beim Richtungswechsel drehen, bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
-          "tilt_time_ch2": "Zeit, in der die Lamellen beim Richtungswechsel drehen, bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
-          "tilt_time_ch3": "Zeit, in der die Lamellen beim Richtungswechsel drehen, bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
-          "tilt_time_ch4": "Zeit, in der die Lamellen beim Richtungswechsel drehen, bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert)."
+          "tilt_time_ch1": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
+          "tilt_time_ch2": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
+          "tilt_time_ch3": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
+          "tilt_time_ch4": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
+          "tilt_dead_time_ch1": "Der erste Teil jeder Lamellendrehung nach oben (Öffnen) bewirkt nichts; gemessen etwa 350 ms. Beim Drehen nach unten gibt es keine Totzeit.",
+          "tilt_dead_time_ch2": "Der erste Teil jeder Lamellendrehung nach oben (Öffnen) bewirkt nichts; gemessen etwa 350 ms. Beim Drehen nach unten gibt es keine Totzeit.",
+          "tilt_dead_time_ch3": "Der erste Teil jeder Lamellendrehung nach oben (Öffnen) bewirkt nichts; gemessen etwa 350 ms. Beim Drehen nach unten gibt es keine Totzeit.",
+          "tilt_dead_time_ch4": "Der erste Teil jeder Lamellendrehung nach oben (Öffnen) bewirkt nichts; gemessen etwa 350 ms. Beim Drehen nach unten gibt es keine Totzeit."
         }
       }
     }

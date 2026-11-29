@@ -105,9 +105,20 @@ def tilt_option_key(channel: int) -> str:
     return f"tilt_time_ch{channel}"
 
 
+def tilt_dead_option_key(channel: int) -> str:
+    """Option key of a blind's slat dead time when opening, in ms, e.g. ``tilt_dead_time_ch1``."""
+    return f"tilt_dead_time_ch{channel}"
+
+
+# The first part of every slat turn upwards (opening) changes nothing, measured on
+# venetian blinds with zApps: about 350 ms. Turning down has no dead time.
+DEFAULT_TILT_DEAD_TIME_MS = 350
+MAX_TILT_DEAD_TIME_MS = 2000
+
+
 def is_travel_option(key: str) -> bool:
     """True for the per-blind time options (changed without a reload)."""
-    return key.startswith(("travel_up_ch", "travel_down_ch", "tilt_time_ch"))
+    return key.startswith(("travel_up_ch", "travel_down_ch", "tilt_time_ch", "tilt_dead_time_ch"))
 
 # Time a zApp dimmer needs to dim from 100 % to its minimum (wall key held down),
 # measured on a 3340-2-B with firmware 01.08.28: about 5.5 s.

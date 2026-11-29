@@ -201,29 +201,43 @@ async def test_tilt_time_option(hass: HomeAssistant, fake_zapp, clock) -> None:
     assert state.attributes["current_position"] == 0
     assert state.attributes["current_tilt_position"] == 0
 
-    # tilt button: one step (default step duration 250 ms) up
+    assert state.attributes["tilt_dead_time"] == 0.35  # default 350 ms
+
+    # tilt button: one step (default step duration 250 ms) up, within the dead time
     clock.now = 9090.0
     await hass.services.async_call("cover", "open_cover_tilt", {"entity_id": cover}, blocking=True)
     assert device.commands[-1] == (1, "move_open_250")
     await _value(hass, device, clock, 9090.1, 100)
-    await _value(hass, device, clock, 9090.4, 0)
+    await _value(hass, device, clock, 9090.35, 0)
     state = hass.states.get(cover)
-    assert 0 < state.attributes["current_tilt_position"] < 100
-    assert state.attributes["current_position"] == 0
+    assert state.attributes["current_tilt_position"] == 0
+    assert state.attributes["current_position"] == 0 and state.attributes["end_stop"] == "bottom"
+
+    # a 600 ms step: 250 ms after the dead time, opening runs from 0.35 to 1.2 s = about 29 %
+    clock.now = 9092.0
+    await hass.services.async_call(DOMAIN, "blind_up_step", {"entity_id": cover, "duration": 600}, blocking=True)
+    await _value(hass, device, clock, 9092.1, 100)
+    await _value(hass, device, clock, 9092.7, 0)
+    state = hass.states.get(cover)
+    assert state.attributes["current_tilt_position"] == 29  # 29.4
+    assert state.attributes["current_position"] == 0 and state.attributes["end_stop"] == "bottom"
 
     # step back down, then open the slats fully: tilt position 100
     clock.now = 9095.0
     await hass.services.async_call("cover", "close_cover_tilt", {"entity_id": cover}, blocking=True)
     assert device.commands[-1] == (1, "move_close_250")
     await _value(hass, device, clock, 9095.1, 100)
-    await _value(hass, device, clock, 9095.4, 0)
+    await _value(hass, device, clock, 9095.35, 0)
+    assert hass.states.get(cover).attributes["current_tilt_position"] == 9  # 8.6
     clock.now = 9100.0
     await hass.services.async_call(
         "cover", "set_cover_tilt_position", {"entity_id": cover, "tilt_position": 100}, blocking=True
     )
-    assert device.commands[-1] == (1, "move_open_1200")
+    # closing had no dead time (250 ms down from 29.4 % over 1.2 s = 8.6 %);
+    # opening from partly open: no dead time, the remaining share of 0.85 s
+    assert device.commands[-1] == (1, f"move_open_{int(round((100 - 8.6) / 100 * 0.85 * 1000))}")
     await _value(hass, device, clock, 9100.1, 100)
-    await _value(hass, device, clock, 9101.3, 0)
+    await _value(hass, device, clock, 9101.4, 0)
     state = hass.states.get(cover)
     assert state.attributes["current_tilt_position"] == 100
     assert state.attributes["current_position"] == 0
@@ -234,6 +248,11 @@ async def test_tilt_time_option(hass: HomeAssistant, fake_zapp, clock) -> None:
         "cover", "set_cover_position", {"entity_id": cover, "position": 50}, blocking=True
     )
     assert device.commands[-1] == (1, f"move_open_{round(0.5 * (61.0 - 1.2) * 1000)}")
+
+    # dead time set to 0 in the options: a 250 ms step turns the slats right away
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "tilt_dead_time_ch1": 0})
+    await hass.async_block_till_done()
+    assert hass.states.get(cover).attributes["tilt_dead_time"] == 0.0
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
@@ -390,9 +409,10 @@ async def test_calibration_returns_to_closed_with_tilt(hass: HomeAssistant, fake
     await hass.services.async_call(
         "cover", "set_cover_tilt_position", {"entity_id": cover, "tilt_position": 25}, blocking=True
     )
-    assert device.commands[-1] == (1, "move_open_300")
+    tilt_25 = f"move_open_{int(round((0.35 + 0.25 * 0.85) * 1000))}"  # dead time + 25 % of 0.85 s
+    assert device.commands[-1] == (1, tilt_25)
     await _value(hass, device, clock, 9070.0, 100)
-    await _value(hass, device, clock, 9070.3, 0)
+    await _value(hass, device, clock, 9070.5625, 0)
     state = hass.states.get(cover)
     assert state.attributes["current_position"] == 0
     assert state.attributes["current_tilt_position"] == 25
@@ -405,9 +425,9 @@ async def test_calibration_returns_to_closed_with_tilt(hass: HomeAssistant, fake
     # back down to the bottom, then the slats
     await _wait_for(lambda: hass.states.get(cover).attributes.get("calibration") == "back to 0 %")
     await _run_after_command(hass, device, clock, "close", 9284.0, 59.2)
-    await _wait_for(lambda: device.commands[-1] == (1, "move_open_300"))
+    await _wait_for(lambda: device.commands[-1] == (1, tilt_25))
     await _value(hass, device, clock, 9344.0, 100)
-    await _value(hass, device, clock, 9344.3, 0)
+    await _value(hass, device, clock, 9344.5625, 0)
     await _wait_for(lambda: "calibration" not in hass.states.get(cover).attributes)
 
     assert entry.options["travel_down_ch1"] == 59.2

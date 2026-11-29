@@ -54,6 +54,8 @@ from .const import (
     ZEPTRION_AIR_WEBSOCKET_MESSAGE,
     CONF_AUTO_TRAVEL_TIMES,
     DEFAULT_AUTO_TRAVEL_TIMES,
+    DEFAULT_TILT_DEAD_TIME_MS,
+    tilt_dead_option_key,
     tilt_option_key,
     travel_option_key,
 )
@@ -256,7 +258,9 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             up=_positive(options.get(travel_option_key("up", channel_id))),
             down=_positive(options.get(travel_option_key("down", channel_id))),
         )
-        self._motion = CoverMotion(self._travel, tilt_time=self._tilt_time_option())
+        self._motion = CoverMotion(
+            self._travel, tilt_time=self._tilt_time_option(), tilt_dead_time=self._tilt_dead_time_option()
+        )
         self._tick_cancel: CALLBACK_TYPE | None = None
         self._moving_check_cancel: CALLBACK_TYPE | None = None
         self._stop_timer_cancel: CALLBACK_TYPE | None = None
@@ -288,6 +292,14 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
 
     def _tilt_time_option(self) -> float | None:
         return _positive(self.config_entry.options.get(tilt_option_key(self._channel_id)))
+
+    def _tilt_dead_time_option(self) -> float:
+        """Slat dead time in seconds (option in ms)."""
+        value = self.config_entry.options.get(tilt_dead_option_key(self._channel_id), DEFAULT_TILT_DEAD_TIME_MS)
+        try:
+            return max(0.0, float(value) / 1000)
+        except (TypeError, ValueError):
+            return DEFAULT_TILT_DEAD_TIME_MS / 1000
 
     # ------------------------------------------------------------- state
 
@@ -339,6 +351,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         }
         if self._motion.tilt_time:
             attributes["tilt_time"] = self._motion.tilt_time
+            attributes["tilt_dead_time"] = self._motion.tilt_dead_time
         if self._motion.moving and self._started_by:
             attributes["started_by"] = self._started_by
         if self._last_run:
@@ -680,6 +693,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             down=_positive(options.get(travel_option_key("down", self._channel_id))),
         )
         self._motion.travel = self._travel
+        self._motion.tilt_dead_time = self._tilt_dead_time_option()
         tilt_time = self._tilt_time_option()
         if tilt_time != self._motion.tilt_time:
             self._motion.tilt_time = tilt_time

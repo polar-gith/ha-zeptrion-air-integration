@@ -4,6 +4,9 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 
 ## Unreleased
 
+## 2026.11.30 – 2026-11-29
+
+- Blinds: new option *slat dead time when opening* per channel (default 350 ms). Opening the slats from fully closed, nothing turns during that time; the slats then open between the dead time and the slat tilt time. From partly open and when turning down there is no dead time. Small tilt angles (S1–S4 near the bottom) were estimated too large before.
 - Blinds: *Store S1–S4* and `blind_store_scene` store right away, like holding the scene key; the blind no longer runs to the top and back first. That run made all blinds go up when several scenes were stored at once, and lost the slat tilt on the way back. Coming from the bottom and standing in between, a notification says that the replay ends with a run up.
 - Blinds: calibration aborts when the zApp ends a run far earlier than the known travel time allows, instead of taking that point as the end stop.
 - Blinds: steps, slat tilt and *set position* count with their commanded time, also when the zApp reports the end of the run later; pure slat turns at an end stop no longer creep the position (0 → 2–4 %) and keep the end stop.

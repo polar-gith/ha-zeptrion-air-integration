@@ -285,3 +285,38 @@ def test_expected_run_seconds_and_forget() -> None:
     assert motion.position is None and motion.end_stop is None and motion.tilt is None
     assert motion.expected_run_seconds("up") is None
     assert CoverMotion(position=50.0).expected_run_seconds("up") is None  # no travel times
+
+
+def test_slat_dead_time() -> None:
+    """Opening from closed: the first 0.35 s change nothing; from partly open and closing: none."""
+    motion = CoverMotion(
+        TravelTimes(up=59.0, down=57.0), position=0.0, tilt_time=1.2, tilt=0.0, tilt_dead_time=0.35
+    )
+    assert motion.seconds_for_tilt(40) == ("up", 0.35 + 0.4 * 0.85)
+    motion.hint("up", 0.0, timed=True, seconds=0.3)
+    motion.on_value(100, 0.0)
+    assert motion.current_tilt(0.2) == 0.0
+    motion.on_value(0, 0.3)
+    assert motion.tilt == 0.0 and motion.end_stop == "bottom"
+    motion.hint("up", 1.0, timed=True, seconds=0.69)
+    motion.on_value(100, 1.0)
+    motion.on_value(0, 1.69)
+    assert motion.tilt == 40.0 and motion.position == 0.0
+    # closing: linear over the whole tilt time
+    assert motion.seconds_for_tilt(0) == ("down", 0.4 * 1.2)
+    # from partly open there is no dead time: 60 % of 0.85 s, then the height
+    assert motion.seconds_for_tilt(100) == ("up", 0.6 * 0.85)
+    up = motion.seconds_for(50)
+    assert up is not None and up[0] == "up"
+    assert abs(up[1] - (0.6 * 0.85 + 0.5 * (59.0 - 1.2))) < 1e-9
+    motion.hint("up", 5.0, timed=True, seconds=0.17)
+    motion.on_value(100, 5.0)
+    motion.on_value(0, 5.17)
+    assert motion.tilt == 60.0
+    # slats already fully open: no dead time
+    motion.tilt = 100.0
+    assert motion.seconds_for(50) == ("up", 0.5 * (59.0 - 1.2))
+    assert CoverMotion(tilt_time=0.5, tilt_dead_time=-1.0).tilt_dead_time == 0.0
+    # a dead time longer than the tilt time is capped
+    capped = CoverMotion(position=0.0, tilt_time=0.3, tilt=0.0, tilt_dead_time=1.0)
+    assert capped.seconds_for_tilt(100) == ("up", 0.3)

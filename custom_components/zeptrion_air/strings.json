@@ -64,7 +64,11 @@
           "tilt_time_ch1": "Channel 1: slat tilt time (s)",
           "tilt_time_ch2": "Channel 2: slat tilt time (s)",
           "tilt_time_ch3": "Channel 3: slat tilt time (s)",
-          "tilt_time_ch4": "Channel 4: slat tilt time (s)"
+          "tilt_time_ch4": "Channel 4: slat tilt time (s)",
+          "tilt_dead_time_ch1": "Channel 1: slat dead time when opening (ms)",
+          "tilt_dead_time_ch2": "Channel 2: slat dead time when opening (ms)",
+          "tilt_dead_time_ch3": "Channel 3: slat dead time when opening (ms)",
+          "tilt_dead_time_ch4": "Channel 4: slat dead time when opening (ms)"
         },
         "data_description": {
           "step_duration_ms": "Duration of a single up/down step for blinds (100-32000 ms).",
@@ -77,10 +81,14 @@
           "travel_up_ch4": "Full travel time of the blind; 0 = unknown (no position). Learned automatically from full runs, or with the Calibrate button.",
           "travel_down_ch4": "Full travel time of the blind; 0 = unknown (no position). Learned automatically from full runs, or with the Calibrate button.",
           "auto_travel_times": "The zApp switches a blind off when it reaches its end stop. A full run from one end to the other that nobody stopped therefore lasted exactly the travel time; it is taken over automatically.",
-          "tilt_time_ch1": "Time the slats of a venetian blind turn on a change of direction before the height changes; 0 = no slats (ignored).",
-          "tilt_time_ch2": "Time the slats of a venetian blind turn on a change of direction before the height changes; 0 = no slats (ignored).",
-          "tilt_time_ch3": "Time the slats of a venetian blind turn on a change of direction before the height changes; 0 = no slats (ignored).",
-          "tilt_time_ch4": "Time the slats of a venetian blind turn on a change of direction before the height changes; 0 = no slats (ignored)."
+          "tilt_time_ch1": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
+          "tilt_time_ch2": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
+          "tilt_time_ch3": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
+          "tilt_time_ch4": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
+          "tilt_dead_time_ch1": "The first part of every slat turn upwards (opening) changes nothing; measured about 350 ms. Turning down has no dead time.",
+          "tilt_dead_time_ch2": "The first part of every slat turn upwards (opening) changes nothing; measured about 350 ms. Turning down has no dead time.",
+          "tilt_dead_time_ch3": "The first part of every slat turn upwards (opening) changes nothing; measured about 350 ms. Turning down has no dead time.",
+          "tilt_dead_time_ch4": "The first part of every slat turn upwards (opening) changes nothing; measured about 350 ms. Turning down has no dead time."
         }
       }
     }

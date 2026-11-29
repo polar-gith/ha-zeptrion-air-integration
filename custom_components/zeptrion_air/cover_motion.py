@@ -125,6 +125,7 @@ class CoverMotion:
         position: float | None = None,
         tilt_time: float | None = None,
         tilt: float | None = None,
+        tilt_dead_time: float = 0.0,
     ) -> None:
         self.travel = travel or TravelTimes()
         self.position: float | None = position
@@ -133,6 +134,12 @@ class CoverMotion:
         # Tilt position: 100 = slats open (turned by moving up), 0 = closed.
         self.tilt_time: float | None = tilt_time if tilt_time and tilt_time > 0 else None
         self.tilt: float | None = tilt
+        # Dead time: opening the slats from fully closed, the first part of the
+        # turn changes nothing (measured about 0.35 s, at the bottom and at any
+        # height); from partly open, or turning down, there is none. ``tilt_time``
+        # is the whole turn from closed to open including the dead time, so from
+        # closed the slats open between the dead time and ``tilt_time``.
+        self.tilt_dead_time: float = max(0.0, tilt_dead_time)
         self._start_tilt: float | None = None
         self.end_stop: EndStop | None = (
             "top" if position == 100 else "bottom" if position == 0 else None
@@ -305,7 +312,7 @@ class CoverMotion:
         if abs(delta) < 0.5:
             return None
         direction = "up" if delta > 0 else "down"
-        return direction, abs(delta) / 100 * self.tilt_time
+        return direction, self._turn_seconds(direction, current, abs(delta))
 
     # ------------------------------------------------------------- internals
 
@@ -478,7 +485,36 @@ class CoverMotion:
         if start_tilt is None:
             return self.tilt_time
         target = 100.0 if direction == "up" else 0.0
-        return abs(target - start_tilt) / 100 * self.tilt_time
+        if abs(target - start_tilt) < 0.5:
+            return 0.0
+        return self._turn_seconds(direction, start_tilt, abs(target - start_tilt))
+
+    def _capped_dead_time(self) -> float:
+        assert self.tilt_time is not None
+        return min(self.tilt_dead_time, 0.9 * self.tilt_time)
+
+    def _dead_time(self, direction: Direction, start_tilt: float | None) -> float:
+        """Dead time of a slat turn: only when opening from fully closed (or unknown)."""
+        if direction != "up" or self.tilt_time is None:
+            return 0.0
+        if start_tilt is not None and start_tilt >= 0.5:
+            return 0.0
+        return self._capped_dead_time()
+
+    def _turn_rate_time(self, direction: Direction) -> float:
+        """Seconds the slats take from 0 to 100 % once they move.
+
+        Opening: the tilt time minus the dead time (from closed the slats open
+        between the dead time and the tilt time). Closing: the tilt time.
+        """
+        assert self.tilt_time is not None
+        if direction == "up":
+            return self.tilt_time - self._capped_dead_time()
+        return self.tilt_time
+
+    def _turn_seconds(self, direction: Direction, start_tilt: float | None, share: float) -> float:
+        """Motor time to turn the slats by ``share`` percent in ``direction``."""
+        return self._dead_time(direction, start_tilt) + share / 100 * self._turn_rate_time(direction)
 
     def _estimate_tilt(self, elapsed: float) -> float | None:
         if self.tilt_time is None or self.direction is None:
@@ -487,7 +523,13 @@ class CoverMotion:
         start = self._start_tilt
         if start is None:
             start = 0.0 if self.direction == "up" else 100.0
-        change = elapsed / self.tilt_time * 100
+        if abs(target - start) < 0.5:
+            return target
+        change = (
+            max(0.0, elapsed - self._dead_time(self.direction, self._start_tilt))
+            / self._turn_rate_time(self.direction)
+            * 100
+        )
         value = start + (change if self.direction == "up" else -change)
         value = min(value, target) if self.direction == "up" else max(value, target)
         return round(min(100.0, max(0.0, value)), 1)

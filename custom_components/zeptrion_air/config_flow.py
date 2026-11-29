@@ -30,6 +30,9 @@ from .const import (
     DEFAULT_AUTO_TRAVEL_TIMES,
     MIN_STEP_DURATION_MS,
     MAX_STEP_DURATION_MS,
+    DEFAULT_TILT_DEAD_TIME_MS,
+    MAX_TILT_DEAD_TIME_MS,
+    tilt_dead_option_key,
     tilt_option_key,
     travel_option_key,
 )
@@ -348,6 +351,11 @@ class ZeptrionAirOptionsFlowHandler(config_entries.OptionsFlow):
             tilt_current = self.config_entry.options.get(tilt_key, 0) or 0
             travel_fields[vol.Optional(tilt_key, default=float(tilt_current))] = vol.All(
                 vol.Coerce(float), vol.Range(min=0, max=10)
+            )
+            dead_key = tilt_dead_option_key(int(channel["id"]))
+            dead_current = self.config_entry.options.get(dead_key, DEFAULT_TILT_DEAD_TIME_MS)
+            travel_fields[vol.Optional(dead_key, default=int(dead_current))] = vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=MAX_TILT_DEAD_TIME_MS)
             )
         if travel_fields:
             auto = bool(self.config_entry.options.get(CONF_AUTO_TRAVEL_TIMES, DEFAULT_AUTO_TRAVEL_TIMES))

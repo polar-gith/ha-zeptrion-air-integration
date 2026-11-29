@@ -30,7 +30,7 @@ Blinds of different height have different times; measure each one.
 
 Travel and slat tilt times depend on the blind and its slats, so they are set or learned per channel; values from another installation are only a starting point.
 
-**Slats.** With a slat tilt time (typically 1–2 s), the first part of a run after a change of direction turns the slats. The blind then reports a tilt position (100 = open) and supports *set tilt position*; the tilt buttons turn the slats one step (option *step duration*).
+**Slats.** With a slat tilt time (typically 1–2 s), the first part of a run after a change of direction turns the slats. The blind then reports a tilt position (100 = open) and supports *set tilt position*; the tilt buttons turn the slats one step (option *step duration*). Opening the slats from fully closed starts with a dead time in which nothing turns (option *slat dead time when opening*, default 350 ms): the slats then open between the dead time and the tilt time, e.g. between 0.35 s and 1.2 s. From partly open, and when turning down, there is no dead time. Measure both on one blind: step the slats up from fully closed in 100 ms steps and note when they start to move and when they are fully open.
 
 **Who started a run.** The attribute `started_by` (while the blind moves) and `last_run.started_by` say who started it: `home_assistant` (a command or action from Home Assistant), `wall_key` (a Smartfront key of this zApp) or `other` (keys of an older button face, a Smartbutton, another zApp or device). Automations can thus react to runs started at the wall only.
 
@@ -154,6 +154,7 @@ Push updates over the zApp WebSocket. After 60 s without a frame `GET /zrap/rssi
 | Take over blind travel times from the zApp | on | see *Travel times* |
 | Channel n: travel time up / down (s) | 0 | 0 = unknown (no position) |
 | Channel n: slat tilt time (s) | 0 | 0 = no slats |
+| Channel n: slat dead time when opening (ms) | 350 | opening from fully closed: time before the slats start to turn |
 
 ## Feller API coverage
 
