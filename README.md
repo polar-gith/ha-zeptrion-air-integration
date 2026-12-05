@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/dark_banner.png">
+    <img src="docs/brand/banner.png" alt="zeptrionAir for Feller" width="480">
+  </picture>
+</p>
+
 # Zeptrion Air for Home Assistant
 
 > **Development line.** This repository is the next version of [polar-gith/ha-zeptrion-air-integration](https://github.com/polar-gith/ha-zeptrion-air-integration), built on diaznet's [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) library. It is not in the Marketplace; once it has proven itself, it replaces the current version there. Same domain, entities and options, so switching back and forth keeps everything.

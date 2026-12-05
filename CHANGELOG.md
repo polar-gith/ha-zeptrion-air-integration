@@ -8,6 +8,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 - Requests, the event stream and all reads (identification, channels, values, MAC, Wi-Fi signal, Smartfront, sensors, LEDs) and all commands run on the library; entities, options and behaviour are unchanged. `xmltodict` is no longer needed. Key functions (`btfu`) are decoded by the library. Smartbutton programming runs on the library too: it finds the programming path (`/zapi/smartbt`, or `/zapi/smartfront` as named in Feller's document), merges and compacts the programme and checks its size against the zApp's 730-byte limit before anything blinks.
 - Diagnostics: the counters `liveness_checks` and `resyncs` are gone (the library keeps them internal).
 - Credits: the integration now uses diaznet's library instead of following his code.
+- New logo and icon (light and dark) for Home Assistant and HACS: a zApp with three radio waves and the zeptrionAir wordmark. The README shows the matching banner; sources are in `docs/brand/`.
 
 ## 2026.12.3 – 2026-12-05
 
