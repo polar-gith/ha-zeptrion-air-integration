@@ -57,9 +57,8 @@ async def test_broken_answers(odd_zapp) -> None:
             await client.async_channel_store_scene(1, 5)
         with pytest.raises(ZeptrionAirApiClientNotFoundError):
             await client.async_smartbutton_program([{"req": "POST"}], wait_s=1)
-        answers["/zapi/smartfront/led"] = ""
-        with pytest.raises(ZeptrionAirApiClientError):
-            await client.async_get_leds()
+        answers["/zapi/smartfront/led"] = ""  # unreadable answers count as no LEDs
+        assert await client.async_get_leds() == []
 
 
 async def test_unreachable_channel_descriptions(socket_enabled) -> None:

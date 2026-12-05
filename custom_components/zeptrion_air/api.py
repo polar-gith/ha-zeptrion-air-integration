@@ -18,7 +18,8 @@ import ipaddress
 import json
 import logging
 import re
-from typing import Any, Literal
+from collections.abc import Coroutine
+from typing import Any, Literal, TypeVar
 from urllib.parse import parse_qsl, urlencode
 
 import aiohttp
@@ -29,6 +30,7 @@ from .zeptrionair_api import (
     ZeptrionDevice,
     ZeptrionError,
     ZeptrionNotFoundError,
+    ZeptrionParseError,
     ZeptrionResponseError,
     ZeptrionTimeoutError,
 )
@@ -36,6 +38,7 @@ from .zeptrionair_api.const import REPEATABLE_COMMANDS
 
 
 _LOGGER = logging.getLogger(__name__)
+_T = TypeVar("_T")
 
 
 class ZeptrionAirApiClientError(Exception):
@@ -52,6 +55,10 @@ class ZeptrionAirApiClientNotFoundError(
     ZeptrionAirApiClientCommunicationError,
 ):
     """The device answered 404 (e.g. no Smartfront fitted)."""
+
+
+class ZeptrionAirApiClientParseError(ZeptrionAirApiClientError):
+    """The device answered, but the answer could not be understood."""
 
 
 def _url_host(address: str) -> str:
@@ -207,6 +214,21 @@ class ZeptrionAirApiClient:
             ) from err
         return (302 if verb == "POST" else 200), body
 
+    async def _library(self, what: str, call: Coroutine[Any, Any, _T]) -> _T:
+        """Await a library call and map its errors to this client's errors."""
+        try:
+            return await call
+        except ZeptrionNotFoundError as err:
+            raise ZeptrionAirApiClientNotFoundError(f"{what} on {self._hostname}: not found (404)") from err
+        except ZeptrionParseError as err:
+            raise ZeptrionAirApiClientParseError(f"{what} on {self._hostname}: {err}") from err
+        except ZeptrionResponseError as err:
+            raise ZeptrionAirApiClientCommunicationError(
+                f"{what} on {self._hostname}: HTTP {err.status}"
+            ) from err
+        except ZeptrionError as err:
+            raise ZeptrionAirApiClientCommunicationError(f"{what} on {self._hostname}: {err}") from err
+
     @staticmethod
     def _parse_xml(body: str, what: str) -> dict[str, Any]:
         if not body.strip():
@@ -291,17 +313,24 @@ class ZeptrionAirApiClient:
         if group is not None:
             data["group"] = truncate_utf8(group, CHDES_TEXT_BYTES)
         if data:
-            await self._api_post_url_encoded_wrapper(f"/zrap/chdes/ch{channel}", data)
+            await self._library(
+                "/zrap/chdes", self._device.set_channel_description(channel, **data)
+            )
 
     # ------------------------------------------------------- Smartfront LEDs
 
     async def async_get_leds(self) -> list[dict[str, Any]]:
         """Read the Smartfront LEDs (/zapi/smartfront/led); [] without Smartfront."""
         try:
-            data = await self._api_json_wrapper("/zapi/smartfront/led")
+            leds = await self._library("/zapi/smartfront/led", self._device.leds())
         except ZeptrionAirApiClientNotFoundError:
             return []
-        return [d for d in data if isinstance(d, dict)] if isinstance(data, list) else []
+        except ZeptrionAirApiClientParseError:
+            return []
+        return [
+            {"id": led.id, "on": led.on, "rgb": led.rgb, "effect": led.effect, "bg": led.background}
+            for led in leds or []
+        ]
 
     async def async_set_led_backgrounds(self, colors: dict[int, str]) -> None:
         """Set the background colour (``bg``, "#rrggbb") of Smartfront LEDs.
@@ -309,9 +338,7 @@ class ZeptrionAirApiClient:
         Only ``bg`` is free to use; ``on``, ``rgb`` and ``effects`` belong to the
         zApp's own status display and are never written.
         """
-        await self._api_post_json(
-            "/zapi/smartfront/led", [{"id": led, "bg": color} for led, color in sorted(colors.items())]
-        )
+        await self._library("/zapi/smartfront/led", self._device.set_led_backgrounds(colors))
 
     # -------------------------------------------------- Smartbutton programming
 
@@ -368,15 +395,16 @@ class ZeptrionAirApiClient:
     async def async_get_mac(self) -> str | None:
         """Read the MAC address (``/zrap/net/mac``), lower case; None if it cannot be parsed.
 
-        Never read ``/zrap/net`` as a whole: in access point mode it holds the
-        Wi-Fi password.
+        The library never reads ``/zrap/net`` as a whole: in access point mode it
+        holds the Wi-Fi password.
         """
-        response_data = await self._api_xml_wrapper(method="get", path="/zrap/net/mac")
-        mac = str(response_data.get("mac") or "").strip().lower()
-        if not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", mac):
-            _LOGGER.debug("Unexpected MAC answer from %s: %s", self._hostname, response_data)
+        try:
+            mac = await self._library("/zrap/net/mac", self._device.mac())
+        except ZeptrionAirApiClientParseError as err:
+            _LOGGER.debug("Unexpected MAC answer from %s: %s", self._hostname, err)
             return None
-        return mac
+        mac = mac.strip().lower()
+        return mac if re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", mac) else None
 
     async def async_get_rssi(self) -> int | None:
         """Read the Wi-Fi signal in dBm.
@@ -384,13 +412,10 @@ class ZeptrionAirApiClient:
         Raises ZeptrionAirApiClientCommunicationError if the device does not
         answer; returns None if the answer cannot be parsed.
         """
-        response_data = await self._api_xml_wrapper(method="get", path="/zrap/rssi")
         try:
-            return int(response_data["rssi"]["dbm"])
-        except (KeyError, TypeError, ValueError):
-            _LOGGER.debug(
-                "Unexpected RSSI answer from %s: %s", self._hostname, response_data
-            )
+            return await self._library("/zrap/rssi", self._device.rssi())
+        except ZeptrionAirApiClientParseError as err:
+            _LOGGER.debug("Unexpected RSSI answer from %s: %s", self._hostname, err)
             return None
 
     async def async_get_smartfront_info(self) -> dict[str, Any] | None:
