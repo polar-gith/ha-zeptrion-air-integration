@@ -664,7 +664,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
                 self._last_run = {
                     "direction": run.direction,
                     "duration": round(run.duration, 1),
-                    "stopped_by_hand": run.stopped_by_hand,
+                    "stopped_by_hand": run.by_hand,
                     "started_by": self._started_by,
                 }
                 self.async_write_ha_state()
@@ -672,7 +672,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         self._last_run = {
             "direction": run.direction,
             "duration": round(run.duration, 1),
-            "stopped_by_hand": run.stopped_by_hand,
+            "stopped_by_hand": run.by_hand,
             "started_by": self._started_by,
         }
         if run.is_auto_sample and run.direction is not None and self._auto_travel_times():

@@ -81,6 +81,9 @@ class Run:
     stopped_by_hand: bool
     start_end: EndStop | None
     timed: bool = False
+    # Ended by a person (stop command, key press or key release). Unlike
+    # stopped_by_hand, a timed run or a scene ended by the zApp is not.
+    by_hand: bool = False
 
     @property
     def is_travel_sample(self) -> bool:
@@ -162,6 +165,7 @@ class CoverMotion:
         self._scene_from: float | None = None
         self._scene_tilt: float | None = None
         self._user_stop = False
+        self._hand_stop = False
         self._key_released_at: float | None = None
         self._commanded: float | None = None
         self._echo_until: float | None = None
@@ -211,6 +215,7 @@ class CoverMotion:
         if self.moving:
             self._stop_requested = True
             self._user_stop = True
+            self._hand_stop = True
 
     def on_value(self, value: int, now: float) -> Run | None:
         """Feed a channel value (100 = motor runs, 0 = stands). Returns the finished run."""
@@ -381,6 +386,7 @@ class CoverMotion:
         self._timed = timed
         self._stop_requested = self._timed
         self._user_stop = False
+        self._hand_stop = False
         self._key_released_at = None
         if direction is None:
             self.position = None
@@ -415,6 +421,7 @@ class CoverMotion:
         if self._key_released_at is not None and now - self._key_released_at <= KEY_RELEASE_STOP_S:
             # ended by releasing the wall key (hold-to-move or a slat tap)
             self._stop_requested = True
+            self._hand_stop = True
         scene_end = (
             None
             if scene_from is None or self._user_stop
@@ -428,6 +435,7 @@ class CoverMotion:
             stopped_by_hand=self._stop_requested,
             start_end=self._start_end,
             timed=self._timed,
+            by_hand=self._hand_stop,
         )
         self.moving = False
         travel = self.travel.for_direction(self.direction) if self.direction else None

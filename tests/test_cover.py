@@ -565,6 +565,7 @@ async def test_scene_stopped_by_hand_keeps_estimate(hass: HomeAssistant, fake_za
     await _value(hass, device, clock, 1110.3, 0)
     position = hass.states.get(cover).attributes["current_position"]
     assert 60 <= position <= 75  # ~10 s down from the top, not snapped to the bottom
+    assert hass.states.get(cover).attributes["last_run"]["stopped_by_hand"] is True
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
 
@@ -587,6 +588,7 @@ async def test_scene_from_middle_with_top_reference(hass: HomeAssistant, fake_za
     await _value(hass, device, clock, 1100.3, 100)
     await _value(hass, device, clock, 1100.3 + 0.3 * 30.3, 0)  # up to the top
     assert hass.states.get(cover).attributes["end_stop"] == "top"
+    assert hass.states.get(cover).attributes["last_run"]["stopped_by_hand"] is False  # the zApp ended it
     await _value(hass, device, clock, 1110.0, 100)  # right away down
     assert hass.states.get(cover).state == "closing"
     await _value(hass, device, clock, 1110.0 + 15.5, 0)
@@ -983,3 +985,41 @@ async def test_smartbutton_programmed_from_home_assistant_is_followed(hass: Home
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_smartbutton_remembered_without_programming(hass: HomeAssistant, fake_zapp, clock) -> None:
+    """A programme entered by hand (nothing blinks) is followed like a programmed one."""
+    from homeassistant.exceptions import ServiceValidationError
+    from homeassistant.helpers import device_registry as dr
+
+    device, host = fake_zapp
+    entry = await _setup(hass, device, host, {"travel_up_ch1": 61.0, "travel_down_ch1": 59.0})
+    hub = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, device.serial), entry.entry_id)
+    cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
+
+    await hass.services.async_call(
+        DOMAIN, "remember_smartbutton",
+        {"device_id": hub.id, "key": 3, "actions": [{"entity_id": cover, "command": "move_close_5000"}]},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert entry.data["smartbuttons"] == {"3": [{"unique_id": f"zapp_{device.serial}_ch1", "command": "move_close_5000"}]}
+    assert not device.smartbutton_programmes  # the zApp was not touched
+
+    await _key(hass, device, clock, 1000.0, 5)  # from the top
+    await _value(hass, device, clock, 1000.1, 100)
+    await _value(hass, device, clock, 1061.1, 0)
+    await _key(hass, device, clock, 1100.0, 3)
+    await _value(hass, device, clock, 1100.1, 100)
+    await _value(hass, device, clock, 1105.2, 0)
+    assert hass.states.get(cover).attributes["last_run"]["started_by"] == "smartbutton"
+    assert hass.states.get(cover).attributes["last_run"]["stopped_by_hand"] is False  # timed, ended by the zApp
+
+    # a key that is no Smartbutton is refused; without commands the entry is forgotten
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "remember_smartbutton", {"device_id": hub.id, "key": 1}, blocking=True
+        )
+    await hass.services.async_call(DOMAIN, "remember_smartbutton", {"device_id": hub.id, "key": 3}, blocking=True)
+    await hass.async_block_till_done()
+    assert entry.data["smartbuttons"] == {}

@@ -323,6 +323,24 @@
         }
       }
     },
+    "remember_smartbutton": {
+      "name": "Memorizza Smartbutton",
+      "description": "Registra in Home Assistant ciò che uno Smartbutton invia già (programmato in precedenza con l'app zeptrion), senza programmarlo: nulla lampeggia, lo zApp non viene modificato. Le sue pressioni vengono poi seguite come comandi di Home Assistant. Senza comandi, la voce viene rimossa.",
+      "fields": {
+        "device_id": {
+          "name": "zApp",
+          "description": "Lo zApp (apparecchio a parete) il cui Smartbutton viene programmato."
+        },
+        "key": {
+          "name": "Tasto",
+          "description": "Numero dello Smartbutton (1-8), come nell'evento dei tasti a parete."
+        },
+        "actions": {
+          "name": "Comandi",
+          "description": "Ciò che lo Smartbutton invia: elenco di tapparelle o luci, ciascuna con entity_id e command (stessi comandi di Programma Smartbutton). Vuoto = dimentica."
+        }
+      }
+    },
     "write_name_to_zapp": {
       "name": "Scrivi nome nello zApp",
       "description": "Scrive il nome mostrato in Home Assistant (e l'area come gruppo) nello zApp, così anche l'app zeptrion lo mostra. Al massimo 32 byte ciascuno; i nomi più lunghi vengono troncati.",
@@ -395,6 +413,9 @@
     },
     "no_smartbutton": {
       "message": "{zapp} non ha uno Smartbutton."
+    },
+    "not_a_smartbutton": {
+      "message": "{zapp}: il tasto {key} non è uno Smartbutton."
     },
     "not_a_loaded_zapp": {
       "message": "{device} non è uno zApp caricato."

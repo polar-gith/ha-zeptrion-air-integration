@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     SIGNAL_KEY_EVENT,
     SERVICE_PROGRAM_SMARTBUTTON,
+    SERVICE_REMEMBER_SMARTBUTTON,
     SERVICE_WRITE_NAME,
     SIGNAL_CHANNEL_DESCRIPTOR,
 )
@@ -80,6 +81,18 @@ PROGRAM_SCHEMA = vol.All(
         }
     ),
     cv.has_at_least_one_key("actions", "requests"),
+)
+
+
+REMEMBER_SCHEMA = vol.Schema(
+    {
+        vol.Required("device_id"): cv.string,
+        vol.Required("key"): vol.All(vol.Coerce(int), vol.Range(min=1, max=8)),
+        vol.Optional("actions", default=list): vol.All(
+            cv.ensure_list,
+            [vol.Schema({vol.Required("entity_id"): cv.entity_id, vol.Required("command"): valid_command})],
+        ),
+    }
 )
 
 
@@ -212,6 +225,23 @@ def _remember_programme(
     hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_SMARTBUTTONS: programmes})
 
 
+async def _async_remember_smartbutton(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Enter what a Smartbutton already sends, without programming it (nothing blinks)."""
+    entry = _entry_of_device(hass, call.data["device_id"])
+    key = call.data["key"]
+    if not any(k.kind == "smartbutton" and k.key == key for k in entry.runtime_data.keys):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="not_a_smartbutton",
+            translation_placeholders={"zapp": entry.title, "key": str(key)},
+        )
+    remembered = [
+        {"unique_id": _unique_id_of(hass, a["entity_id"]), "command": a["command"]}
+        for a in call.data["actions"]
+    ]
+    _remember_programme(hass, entry, key, remembered)
+
+
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the integration-wide actions (once, from async_setup)."""
     if hass.services.has_service(DOMAIN, SERVICE_PROGRAM_SMARTBUTTON):
@@ -221,6 +251,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
         await _async_program_smartbutton(hass, call)
 
     hass.services.async_register(DOMAIN, SERVICE_PROGRAM_SMARTBUTTON, program, schema=PROGRAM_SCHEMA)
+
+    async def remember(call: ServiceCall) -> None:
+        await _async_remember_smartbutton(hass, call)
+
+    hass.services.async_register(DOMAIN, SERVICE_REMEMBER_SMARTBUTTON, remember, schema=REMEMBER_SCHEMA)
 
     async def write_name(call: ServiceCall) -> None:
         # One integration-wide action for blinds and lights: an entity service

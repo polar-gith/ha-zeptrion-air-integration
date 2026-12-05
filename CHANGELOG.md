@@ -2,6 +2,11 @@
 
 All notable changes to this integration. Versions follow Home Assistant style (`YEAR.MONTH.PATCH`); every version is a [GitHub release](https://github.com/polar-gith/ha-zeptrion-air-integration/releases) and installable through HACS.
 
+## Unreleased
+
+- New action *Remember Smartbutton* (`remember_smartbutton`): enters what a Smartbutton already sends (e.g. programmed with the zeptrion app) without programming it; nothing blinks. Its presses are then followed like those of a Smartbutton programmed from Home Assistant.
+- Blinds: `last_run.stopped_by_hand` is only true when a person ended the run; timed runs and scenes ended by the zApp showed true.
+
 ## 2026.12.1 – 2026-12-05
 
 - Connection: requests and the event stream go to the zApp's last known IP address (kept up to date by mDNS and DHCP) and fall back to its `.local` name, and the other way round. A failing mDNS lookup in Home Assistant (seen 05.12.2026: "MDNS lookup failed", commands from HA lost while the wall keys worked) no longer cuts off the zApps. Diagnostics show which address is in use.

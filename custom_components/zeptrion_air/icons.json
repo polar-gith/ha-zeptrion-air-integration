@@ -96,6 +96,9 @@
     "program_smartbutton": {
       "service": "mdi:gesture-tap-button"
     },
+    "remember_smartbutton": {
+      "service": "mdi:gesture-tap-hold"
+    },
     "write_name_to_zapp": {
       "service": "mdi:rename-outline"
     }

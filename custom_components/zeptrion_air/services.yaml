@@ -163,6 +163,24 @@ program_smartbutton:
           max: 120
           unit_of_measurement: s
 
+remember_smartbutton:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: zeptrion_air
+    key:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 8
+    actions:
+      example: "[{entity_id: cover.kitchen_blind, command: recall_s1}]"
+      selector:
+        object:
+
 write_name_to_zapp:
   target:
     entity:

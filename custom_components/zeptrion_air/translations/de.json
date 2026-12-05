@@ -323,6 +323,24 @@
         }
       }
     },
+    "remember_smartbutton": {
+      "name": "Smartbutton merken",
+      "description": "Trägt in Home Assistant ein, was ein Smartbutton bereits sendet (früher mit der zeptrion-App programmiert), ohne ihn zu programmieren: nichts blinkt, der zApp bleibt unverändert. Seine Tastendrücke werden danach wie Befehle aus Home Assistant verfolgt. Ohne Befehle wird der Eintrag entfernt.",
+      "fields": {
+        "device_id": {
+          "name": "zApp",
+          "description": "Der zApp (Wandgerät), dessen Smartbutton programmiert wird."
+        },
+        "key": {
+          "name": "Taste",
+          "description": "Nummer des Smartbuttons (1-8), wie im Ereignis der Wandtasten."
+        },
+        "actions": {
+          "name": "Befehle",
+          "description": "Was der Smartbutton sendet: Liste von Storen oder Lichtern, je mit entity_id und command (gleiche Befehle wie bei Smartbutton programmieren). Leer = vergessen."
+        }
+      }
+    },
     "write_name_to_zapp": {
       "name": "Namen in den zApp schreiben",
       "description": "Schreibt den in Home Assistant angezeigten Namen (und den Bereich als Gruppe) in den zApp, damit die zeptrion-App ihn auch zeigt. Je höchstens 32 Bytes; längere Namen werden gekürzt.",
@@ -395,6 +413,9 @@
     },
     "no_smartbutton": {
       "message": "{zapp} hat keinen Smartbutton."
+    },
+    "not_a_smartbutton": {
+      "message": "{zapp}: Taste {key} ist kein Smartbutton."
     },
     "not_a_loaded_zapp": {
       "message": "{device} ist kein geladener zApp."

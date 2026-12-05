@@ -37,6 +37,7 @@ SERVICE_LIGHT_STORE_SCENE: str = "light_store_scene"
 SERVICE_LIGHT_RECALL_SCENE: str = "light_recall_scene"
 SERVICE_PROGRAM_SMARTBUTTON: str = "program_smartbutton"
 SERVICE_WRITE_NAME: str = "write_name_to_zapp"
+SERVICE_REMEMBER_SMARTBUTTON: str = "remember_smartbutton"
 
 # Default values
 DEFAULT_STEP_DURATION_MS: int = 250
