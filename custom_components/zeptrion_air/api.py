@@ -15,11 +15,10 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
-import json
 import logging
 import re
 from collections.abc import Coroutine
-from typing import Any, Literal, TypeVar
+from typing import Any, TypeVar
 
 import aiohttp
 
@@ -28,9 +27,10 @@ from .zeptrionair_api import (
     ZeptrionDevice,
     ZeptrionError,
     ZeptrionNotFoundError,
+    ZeptrionNotSupportedError,
     ZeptrionParseError,
     ZeptrionResponseError,
-    ZeptrionTimeoutError,
+    smartbutton,
 )
 
 
@@ -102,7 +102,6 @@ class ZeptrionAirApiClient:
             request_timeout=request_timeout,
             max_concurrent_requests=max(1, max_parallel_requests),
         )
-        self._smartbutton_path: str | None = None
 
     @property
     def device(self) -> ZeptrionDevice:
@@ -162,59 +161,14 @@ class ZeptrionAirApiClient:
 
     # ------------------------------------------------------------------ core
 
-    async def _request(
-        self,
-        method: str,
-        path: str,
-        *,
-        data: str | None = None,
-        headers: dict[str, str] | None = None,
-        retry: bool,
-        timeout: float | None = None,
-        resend_if_dropped: bool = False,
-    ) -> tuple[int, str]:
-        """Perform one HTTP request through the library and return (status, body).
-
-        Reads are retried by the library; commands are sent once, and once more
-        only if repeatable and the connection dropped before any answer.
-
-        Raises ZeptrionAirApiClientNotFoundError on 404 and
-        ZeptrionAirApiClientCommunicationError on any other failure.
-        """
-        verb: Literal["GET", "POST"] = "GET" if method.lower() == "get" else "POST"
-        content_type = (headers or {}).get("Content-Type", "")
-        kwargs: dict[str, Any] = {"timeout": timeout, "resend_if_dropped": resend_if_dropped}
-        if timeout is not None and timeout > self._request_timeout:
-            # A long wait (Smartbutton programming) must not hold a request slot.
-            kwargs["limit_concurrency"] = False
-        if data is not None and content_type == "application/json":
-            kwargs["raw_json"] = data
-        try:
-            body = await self._device.request(verb, path, **kwargs)
-        except ZeptrionNotFoundError as err:
-            raise ZeptrionAirApiClientNotFoundError(
-                f"{verb} {path} on {self._hostname}: not found (404)"
-            ) from err
-        except ZeptrionResponseError as err:
-            raise ZeptrionAirApiClientCommunicationError(
-                f"{verb} {path} on {self._hostname}: HTTP {err.status}"
-            ) from err
-        except ZeptrionTimeoutError as err:
-            raise ZeptrionAirApiClientCommunicationError(
-                f"{verb} {path} on {self._hostname}: timeout after {timeout or self._request_timeout:.0f} s"
-            ) from err
-        except ZeptrionError as err:
-            raise ZeptrionAirApiClientCommunicationError(
-                f"{verb} {path} on {self._hostname}: {err}"
-            ) from err
-        return (302 if verb == "POST" else 200), body
-
     async def _library(self, what: str, call: Coroutine[Any, Any, _T]) -> _T:
         """Await a library call and map its errors to this client's errors."""
         try:
             return await call
         except ZeptrionNotFoundError as err:
             raise ZeptrionAirApiClientNotFoundError(f"{what} on {self._hostname}: not found (404)") from err
+        except ZeptrionNotSupportedError as err:
+            raise ZeptrionAirApiClientNotFoundError(f"{what} on {self._hostname}: not supported") from err
         except ZeptrionParseError as err:
             raise ZeptrionAirApiClientParseError(f"{what} on {self._hostname}: {err}") from err
         except ZeptrionResponseError as err:
@@ -224,16 +178,6 @@ class ZeptrionAirApiClient:
         except ZeptrionError as err:
             raise ZeptrionAirApiClientCommunicationError(f"{what} on {self._hostname}: {err}") from err
 
-    async def _api_json_wrapper(self, path: str) -> Any:
-        """Read a JSON resource (GET, retried)."""
-        _status, body = await self._request("get", path, retry=True)
-        try:
-            return json.loads(body)
-        except ValueError as err:
-            raise ZeptrionAirApiClientError(
-                f"Failed to parse JSON response of {path}: {err}. Response: {body[:200]}"
-            ) from err
-
     async def _send_command(self, channel: int, command: str) -> dict[str, Any]:
         """Send one command to a channel (``/zrap/chctrl/chN``).
 
@@ -242,21 +186,6 @@ class ZeptrionAirApiClient:
         """
         await self._library(f"/zrap/chctrl/ch{channel} {command}", self._device.send(channel, command))
         return {}
-
-    async def _api_post_json(self, path: str, payload: Any, *, timeout: float | None = None) -> Any:
-        """Send JSON to a /zapi resource (never retried). Returns the parsed answer, if any."""
-        _status, body = await self._request(
-            "post",
-            path,
-            data=json.dumps(payload, separators=(",", ":")),
-            headers={"Content-Type": "application/json"},
-            retry=False,
-            timeout=timeout,
-        )
-        try:
-            return json.loads(body) if body.strip() else None
-        except ValueError:
-            return None
 
     # ------------------------------------------------------------ device info
 
@@ -299,51 +228,32 @@ class ZeptrionAirApiClient:
 
     # -------------------------------------------------- Smartbutton programming
 
-    async def _smartbutton_prefix(self) -> str:
-        """The PDF names both /zapi/smartbt/... and /zapi/smartfront/...; probe."""
-        if self._smartbutton_path is None:
-            for prefix in ("/zapi/smartbt", "/zapi/smartfront"):
-                try:
-                    await self._api_json_wrapper(f"{prefix}/prgm")
-                except ZeptrionAirApiClientNotFoundError:
-                    continue
-                self._smartbutton_path = prefix
-                break
-            else:
-                raise ZeptrionAirApiClientNotFoundError(
-                    f"{self._hostname}: this Smartfront cannot program Smartbuttons"
-                )
-        return self._smartbutton_path
+    @property
+    def smartbutton_path(self) -> str | None:
+        """Where this zApp's Smartbutton programming resources were found, once known."""
+        return self._device._smartbutton_path  # noqa: SLF001 - diagnostics only
+
+    def check_smartbutton_programme(self, requests: list[dict[str, str]]) -> None:
+        """Raise ValueError if the programme is invalid or longer than the zApp accepts.
+
+        Checked before anything blinks, by the library's own encoding and size rule.
+        """
+        check_smartbutton_programme(requests, self._device.host)
 
     async def async_smartbutton_program(
         self, requests: list[dict[str, str]], *, wait_s: int = 60
     ) -> bool:
-        """Program the next Smartbutton pressed with HTTP requests (API 5.2).
+        """Program the next Smartbutton pressed with HTTP requests (API 5.2), by the library.
 
-        1. ``prgm`` {"on": true, "ntm": wait_s}: Smartbuttons blink.
-        2. ``prgn`` answers once a button is pressed (``prg`` true) or the time ran out.
-        3. ``prgs`` stores the requests on that button.
-        Returns False if no Smartbutton was pressed in time.
+        The Smartbuttons blink for ``wait_s`` seconds (10-300); the first one
+        pressed gets the programme. Returns False if none was pressed in time.
+        Raises ZeptrionAirApiClientNotFoundError if this Smartfront cannot be
+        programmed, ValueError if the programme does not fit.
         """
-        prefix = await self._smartbutton_prefix()
-        await self._api_post_json(f"{prefix}/prgm", {"on": True, "ntm": int(wait_s)})
-        try:
-            _status, body = await self._request(
-                "get", f"{prefix}/prgn", retry=False, timeout=wait_s + 10
-            )
-            try:
-                pressed = bool(json.loads(body).get("prg"))
-            except (ValueError, AttributeError):
-                pressed = False
-            if not pressed:
-                return False
-            await self._api_post_json(f"{prefix}/prgs", compact_smartbutton_requests(requests))
-            return True
-        finally:
-            try:
-                await self._api_post_json(f"{prefix}/prgm", {"on": False})
-            except ZeptrionAirApiClientError:
-                pass
+        wait = max(10, min(300, int(wait_s)))
+        return await self._library(
+            "Smartbutton programming", self._device.program_smartbutton(requests, wait=wait)
+        )
 
     async def async_get_device_identification(self) -> dict[str, Any]:
         """Read /zrap/id, shaped as {"id": {"sn": ..., "type": ..., ...}}."""
@@ -530,8 +440,6 @@ class ZeptrionAirApiClient:
 
 
 CHDES_TEXT_BYTES = 32
-SMARTBUTTON_MAX_BYTES = 730  # whole prgs request incl. header, per Feller API 5.2.4
-SMARTBUTTON_PAYLOAD_BYTES = 560  # leaves room for the HTTP header
 
 
 def truncate_utf8(text: str, max_bytes: int) -> str:
@@ -542,22 +450,9 @@ def truncate_utf8(text: str, max_bytes: int) -> str:
     return raw[:max_bytes].decode("utf-8", errors="ignore")
 
 
-def compact_smartbutton_requests(requests: list[dict[str, str]]) -> Any:
-    """Drop attributes repeated from the previous request (allowed by API 5.2.4).
-
-    A single request is sent as object, several as array. Raises ValueError if
-    the result is longer than the zApp accepts.
-    """
-    compact: list[dict[str, str]] = []
-    previous: dict[str, str] = {}
-    for request in requests:
-        item = {k: v for k, v in request.items() if previous.get(k) != v}
-        compact.append(item)
-        previous = {**previous, **request}
-    payload: Any = compact[0] if len(compact) == 1 else compact
-    size = len(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
-    if size > SMARTBUTTON_PAYLOAD_BYTES:
-        raise ValueError(
-            f"Smartbutton programme too long ({size} bytes, at most {SMARTBUTTON_PAYLOAD_BYTES})"
-        )
-    return payload
+def check_smartbutton_programme(requests: list[dict[str, str]], host: str) -> None:
+    """Raise ValueError if a Smartbutton programme is invalid or does not fit (730 bytes)."""
+    body = smartbutton.encode(requests)
+    size = smartbutton.request_size(host, body, "/zapi/smartfront")  # the longer path
+    if size > smartbutton.MAX_REQUEST_BYTES:
+        raise smartbutton.SmartbuttonProgramTooLongError(size)

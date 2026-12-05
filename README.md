@@ -130,7 +130,7 @@ They keep working even when Home Assistant is down, and Home Assistant follows w
 <summary><b>Advanced: remembering existing Smartbuttons, limits, example</b></summary>
 
 - **Remember Smartbutton** enters what an existing Smartbutton already does, without reprogramming it. Home Assistant then shows the right position and direction when it is pressed.
-- A Smartbutton holds about three to six commands (about 560 bytes). For more, leave it as it is and use its press as an automation trigger.
+- A Smartbutton holds about three to six commands (at most 730 bytes per programme). For more, leave it as it is and use its press as an automation trigger.
 - Commands: `open`, `close`, `stop`, `recall_s1`–`recall_s4`, `on`, `off`, `toggle`, timed moves like `move_close_5000`.
 
   ```yaml

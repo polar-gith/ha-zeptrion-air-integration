@@ -17,6 +17,9 @@ from collections.abc import Mapping, Sequence
 from .const import validate_command
 
 SMARTBUTTON_PATH = "/zapi/smartbt"
+# [PDF] The API document names the programming resources both under /zapi/smartbt and under
+# /zapi/smartfront; the first is the one seen on hardware, the second is tried as well.
+SMARTBUTTON_PATHS = (SMARTBUTTON_PATH, "/zapi/smartfront")
 MAX_REQUEST_BYTES = 730
 REQUEST_KEYS = ("req", "loc", "prt", "pth", "typ", "hdr", "bdy")
 
@@ -118,11 +121,11 @@ def encode(requests: Sequence[Mapping[str, str]]) -> str:
     return json.dumps(compact(merge(requests)), separators=(",", ":"), ensure_ascii=False)
 
 
-def request_size(host: str, body: str) -> int:
+def request_size(host: str, body: str, base: str = SMARTBUTTON_PATH) -> int:
     """Size of the ``prgs`` request as this library sends it (minimal headers)."""
     length = len(body.encode("utf-8"))
     header = (
-        f"POST {SMARTBUTTON_PATH}/prgs HTTP/1.1\r\n"
+        f"POST {base}/prgs HTTP/1.1\r\n"
         f"Host: {host}\r\n"
         "Content-Type: application/json\r\n"
         f"Content-Length: {length}\r\n\r\n"

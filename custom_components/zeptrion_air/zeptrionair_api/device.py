@@ -77,6 +77,7 @@ class ZeptrionDevice:
         self._own_session = session is None
         self._timeout = request_timeout
         self._semaphore = asyncio.Semaphore(max_concurrent_requests)
+        self._smartbutton_path: str | None = None
 
     # ------------------------------------------------------------------ basics
 
@@ -395,7 +396,16 @@ class ZeptrionDevice:
     # ---------------------------------------------------- Smartbutton programming
 
     async def supports_smartbutton_programming(self) -> bool:
-        return await self._get_optional(f"{smartbutton.SMARTBUTTON_PATH}/prgm") is not None
+        return await self._smartbutton_base() is not None
+
+    async def _smartbutton_base(self) -> str | None:
+        """The path prefix of the Smartbutton programming resources, or ``None``."""
+        if self._smartbutton_path is None:
+            for base in smartbutton.SMARTBUTTON_PATHS:
+                if await self._get_optional(f"{base}/prgm") is not None:
+                    self._smartbutton_path = base
+                    break
+        return self._smartbutton_path
 
     async def program_smartbutton(
         self,
@@ -418,9 +428,12 @@ class ZeptrionDevice:
         size = smartbutton.request_size(self.host, body)
         if size > smartbutton.MAX_REQUEST_BYTES:
             raise smartbutton.SmartbuttonProgramTooLongError(size)
-        if not await self.supports_smartbutton_programming():
+        base = await self._smartbutton_base()
+        if base is None:
             raise ZeptrionNotSupportedError(f"{self.host} cannot program Smartbuttons")
-        base = smartbutton.SMARTBUTTON_PATH
+        size = smartbutton.request_size(self.host, body, base)
+        if size > smartbutton.MAX_REQUEST_BYTES:
+            raise smartbutton.SmartbuttonProgramTooLongError(size)
         await self.request("POST", f"{base}/prgm", json_body={"on": True, "ntm": wait})
         try:
             answer = await self.request(

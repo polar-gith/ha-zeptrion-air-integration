@@ -124,7 +124,7 @@ Smartbuttons can be (re)programmed from Home Assistant, like with the zeptrion a
 - The previous programme of that Smartbutton is replaced; it cannot be read back.
 - **Home Assistant remembers the programme** (the commands chosen under *actions*, not raw requests) if the zApp reports which Smartbutton was pressed. A press of that Smartbutton is then followed like a command from Home Assistant: blinds know direction and commanded time of the run (`started_by: smartbutton`), and a scene stored from Home Assistant shows its stored values, for blinds and lights. The notification names the Smartbutton ("Smartbutton 3 programmed …"). Smartbuttons programmed with the zeptrion app, or before this version, are followed by the estimate as before; program them again from Home Assistant, or enter their programme with *Remember Smartbutton*.
 - **Remember Smartbutton** (`zeptrion_air.remember_smartbutton`) enters what a Smartbutton already sends, without programming it: nothing blinks and the zApp is not changed. Give the zApp, the key number (as in the wall keys event) and the commands it sends; without commands the entry is removed. Only as good as the commands entered: Home Assistant cannot read the programme back from the zApp.
-- The zApp accepts about 560 bytes: three to six commands. A longer programme is refused before anything blinks.
+- The zApp accepts one request of at most 730 bytes, header included: usually three to six commands. A longer programme is refused before anything blinks.
 - For anything more complex, leave the Smartbutton as it is and use its press as trigger of an automation (see *Wall keys*): every press arrives as event.
 
 Example, one Smartbutton for scene S1 of all blinds downstairs:

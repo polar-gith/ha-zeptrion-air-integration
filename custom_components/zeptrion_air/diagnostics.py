@@ -60,7 +60,7 @@ async def async_get_config_entry_diagnostics(
             else None
         )
         # which of the two Smartbutton paths of the PDF this zApp answers (after first use)
-        diagnostics["smartbutton_path"] = getattr(runtime_data.client, "_smartbutton_path", None)
+        diagnostics["smartbutton_path"] = runtime_data.client.smartbutton_path
         diagnostics["connection"] = {
             # Not the address itself (redacted elsewhere): whether IP or name is in use
             "via": "IP address" if _is_ip(client.address) else "host name",

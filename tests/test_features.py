@@ -14,7 +14,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.zeptrion_air.api import compact_smartbutton_requests, truncate_utf8
+from custom_components.zeptrion_air.api import check_smartbutton_programme, truncate_utf8
 from custom_components.zeptrion_air.const import CONF_HOSTNAME, DOMAIN
 
 
@@ -286,7 +286,10 @@ async def test_write_name_to_zapp(hass: HomeAssistant, fake_zapp) -> None:
 def test_helpers() -> None:
     assert truncate_utf8("abc", 32) == "abc"
     assert truncate_utf8("éé", 3) == "é"
-    assert compact_smartbutton_requests([{"req": "GET", "loc": "a"}]) == {"req": "GET", "loc": "a"}
+    check_smartbutton_programme([{"req": "GET", "loc": "a", "pth": "/x"}], "192.168.1.50")
+    too_long = [{"req": "POST", "loc": f"zapp-123456{i:02d}.local", "pth": "/zrap/chctrl/ch1", "bdy": "cmd=move_close_12345"} for i in range(20)]
+    with pytest.raises(ValueError):
+        check_smartbutton_programme(too_long, "192.168.1.50")
 
 
 async def test_dim_time_per_dimmer(hass: HomeAssistant, fake_zapp) -> None:
