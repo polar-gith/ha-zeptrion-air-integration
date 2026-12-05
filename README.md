@@ -235,8 +235,11 @@ Delete every zApp under **Settings → Devices & services → Zeptrion Air**, re
 
 📖 [All details](docs/details.md) · 📝 [Changelog](CHANGELOG.md) · 🤝 [Contributing](CONTRIBUTING.md) · 🐞 [Issues](https://github.com/polar-gith/ha-zeptrion-air-integration/issues)
 
-## Credits and license
+<details>
+<summary><b>Credits and license</b></summary>
 
 Based on [alternize/ha-zeptrion-air-integration](https://github.com/alternize/ha-zeptrion-air-integration) by [alternize](https://github.com/alternize); maintained and developed independently by [polar-gith](https://github.com/polar-gith). Connection handling, command rules, Smartfront key decoding, sensors and DHCP discovery build on the work of [Jeremy Diaz (diaznet)](https://github.com/diaznet): [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) and [ha-zeptrionair](https://github.com/diaznet/ha-zeptrionair) (MIT).
 
 MIT, see [LICENSE](LICENSE). "Home Assistant" is a project of the Open Home Foundation; "Feller", "zeptrion" and "zeptrionAIR" are trademarks of Feller AG. This project is affiliated with neither.
+
+</details>
