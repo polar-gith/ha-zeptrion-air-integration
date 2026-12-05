@@ -11,7 +11,7 @@
 [![Tests](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/tests.yml/badge.svg)](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/tests.yml)
 [![Validate](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/validate.yml/badge.svg)](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/validate.yml)
 
-*An independent community integration for Feller zeptrionAIR, not made or endorsed by Feller.*
+*An independent community integration for Feller zeptrionAIR.*
 
 ---
 
