@@ -286,6 +286,12 @@ async def test_ip_address_first_and_host_name_as_fallback(fake_zapp) -> None:
             await client.async_channel_open(1)
         assert client.address_count == 2
 
+        # request and event stream fail on the same address at once: switched only once
+        client = ZeptrionAirApiClient(host, session, ip_address="127.0.0.1:1")
+        assert client.use_other_address("first", failed="127.0.0.1:1")
+        assert client.use_other_address("second", failed="127.0.0.1:1")
+        assert client.address == host
+
         # IPv6 address gets brackets; same address twice counts once
         client = ZeptrionAirApiClient("::1", session, ip_address="::1")
         assert client.address == "[::1]" and client.address_count == 1

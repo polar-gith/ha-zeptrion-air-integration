@@ -121,10 +121,17 @@ class ZeptrionAirApiClient:
         """Return the URL of the device's event WebSocket."""
         return f"ws://{self._addresses[0]}/zrap/ws"
 
-    def use_other_address(self, reason: object) -> bool:
-        """Switch to the other address after a connection failure; False if there is none."""
+    def use_other_address(self, reason: object, failed: str | None = None) -> bool:
+        """Switch to the other address after a connection failure; False if there is none.
+
+        ``failed`` is the address that failed: if another caller (a parallel
+        request or the event stream) has switched away from it already, the
+        switch is not undone.
+        """
         if len(self._addresses) < 2:
             return False
+        if failed is not None and self._addresses[0] != failed:
+            return True
         failed = self._addresses.pop(0)
         self._addresses.append(failed)
         _LOGGER.info(
@@ -183,7 +190,8 @@ class ZeptrionAirApiClient:
 
         attempt = 0
         while attempt < attempts:
-            url = f"{self._baseurl}{path}"
+            address = self._addresses[0]
+            url = f"http://{address}{path}"
             retryable = False
             try:
                 async with self._semaphore:
@@ -220,7 +228,9 @@ class ZeptrionAirApiClient:
                 # Not connected at all (name lookup or connect failed): the
                 # request never left, so the other address may take it, even
                 # a timed move.
-                if switches_left > 0 and self.use_other_address(f"{type(err).__name__}: {err}"):
+                if switches_left > 0 and self.use_other_address(
+                    f"{type(err).__name__}: {err}", failed=address
+                ):
                     switches_left -= 1
                     continue
                 retryable = retry

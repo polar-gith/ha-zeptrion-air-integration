@@ -107,6 +107,8 @@ async def test_diagnostics_redacted(hass: HomeAssistant, fake_zapp) -> None:
     assert diagnostics["entry"]["data"]["hostname"] == "**REDACTED**"
     assert diagnostics["entry"]["unique_id"] == "**REDACTED**"
     assert diagnostics["connection"]["available"] is True
+    assert diagnostics["connection"]["via"] == "host name"  # "127.0.0.1:port" is no plain IP
+    assert diagnostics["connection"]["addresses_known"] == 1
     assert diagnostics["connection"]["event_stream"]["connected"] is True
     assert len(diagnostics["channels"]) == 2
     assert diagnostics["keys"]  # Smartfront keys decoded

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -51,11 +52,6 @@ async def async_get_config_entry_diagnostics(
     if runtime_data is not None:
         diagnostics["device"] = runtime_data.coordinator.data
         client = runtime_data.client
-        # Not the address itself (redacted elsewhere): whether IP or name is in use
-        diagnostics["connection"] = {
-            "via": "host name" if client.address.startswith("zapp-") else "IP address",
-            "addresses_known": client.address_count,
-        }
         diagnostics["smartfront"] = runtime_data.smartfront
         diagnostics["keys"] = [key.as_attributes() for key in runtime_data.keys]
         diagnostics["smartfront_leds"] = (
@@ -66,6 +62,9 @@ async def async_get_config_entry_diagnostics(
         # which of the two Smartbutton paths of the PDF this zApp answers (after first use)
         diagnostics["smartbutton_path"] = getattr(runtime_data.client, "_smartbutton_path", None)
         diagnostics["connection"] = {
+            # Not the address itself (redacted elsewhere): whether IP or name is in use
+            "via": "IP address" if _is_ip(client.address) else "host name",
+            "addresses_known": client.address_count,
             "available": runtime_data.available,
             "stream_down": runtime_data.stream_down,
             "short_outages": runtime_data.short_outages,
@@ -77,3 +76,11 @@ async def async_get_config_entry_diagnostics(
             ),
         }
     return async_redact_data(diagnostics, TO_REDACT)
+
+
+def _is_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        return False
+    return True

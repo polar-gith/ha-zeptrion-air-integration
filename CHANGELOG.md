@@ -2,10 +2,10 @@
 
 All notable changes to this integration. Versions follow Home Assistant style (`YEAR.MONTH.PATCH`); every version is a [GitHub release](https://github.com/polar-gith/ha-zeptrion-air-integration/releases) and installable through HACS.
 
-## Unreleased
+## 2026.12.1 – 2026-12-05
 
 - Connection: requests and the event stream go to the zApp's last known IP address (kept up to date by mDNS and DHCP) and fall back to its `.local` name, and the other way round. A failing mDNS lookup in Home Assistant (seen 05.12.2026: "MDNS lookup failed", commands from HA lost while the wall keys worked) no longer cuts off the zApps. Diagnostics show which address is in use.
-- Connection: if the router gave the stored IP address to another zApp, setup notices the wrong serial number, drops that address and uses the name; if the name does not answer either, setup is retried later instead of steering the other zApp. *Reconfigure* with a name drops the old IP address (discovery fills in the new one).
+- Connection: if the router gave the stored IP address to another zApp, setup notices the wrong serial number, drops that address (also for Smartbutton requests to this zApp) and uses the name; if the name does not answer either, setup is retried later instead of steering the other zApp. *Reconfigure* with a name drops the old IP address (discovery fills in the new one).
 - Smartbuttons programmed from Home Assistant are remembered. Their press is followed like a command from Home Assistant: blinds know the direction and commanded time (`started_by: smartbutton`), and recalled scenes stored from Home Assistant show their stored values, for blinds and lights. The notification names the programmed Smartbutton.
 - Blinds: the run back of a recalled scene counts as started by whoever recalled it (it showed `other`).
 - Blinds: a scene recalled while the motor still runs no longer shows the stored values when that run stops; the zApp may ignore such a recall, and the blind showed the scene although it stood elsewhere.

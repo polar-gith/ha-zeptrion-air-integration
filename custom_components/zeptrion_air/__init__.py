@@ -135,7 +135,7 @@ async def async_setup_entry(
             LOGGER.error(f"Failed to fetch initial device identification data for {hostname} using api_client.")
             entry.runtime_data = None
             return False
-        device_data_api = await _identify_this_zapp(api_client, entry, device_data_api)
+        device_data_api = await _identify_this_zapp(hass, api_client, entry, device_data_api)
 
         # Fetch initial RSSI - supplemental, non-critical for setup to proceed
         rssi_value = None
@@ -414,7 +414,7 @@ async def async_unload_entry(
 
 
 async def _identify_this_zapp(
-    api_client: ZeptrionAirApiClient, entry: ConfigEntry, ident: dict[str, Any]
+    hass: HomeAssistant, api_client: ZeptrionAirApiClient, entry: ConfigEntry, ident: dict[str, Any]
 ) -> dict[str, Any]:
     """Make sure the stored IP address still reaches this zApp, not another one.
 
@@ -435,6 +435,12 @@ async def _identify_this_zapp(
         f"the IP address now belongs to another zApp, serial number {serial}"
     ):
         return ident
+    # Forget it in the entry too: Smartbutton requests to this zApp must not
+    # go there either. Discovery stores the new address. (The update listener
+    # is not registered yet, so this does not reload.)
+    hass.config_entries.async_update_entry(
+        entry, data={k: v for k, v in entry.data.items() if k != CONF_IP_ADDRESS}
+    )
     return await api_client.async_get_device_identification()
 
 

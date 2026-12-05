@@ -179,17 +179,18 @@ class ZeptrionAirWebsocketListener:
             backoff = min(self._backoff_max, backoff * 2)
 
     async def _connect_and_listen(self) -> None:
+        address = self._client.address
         try:
             async with asyncio.timeout(15):
                 ws = await self._client.session.ws_connect(
-                    self._client.websocket_url,
+                    f"ws://{address}/zrap/ws",
                     autoping=True,
                     heartbeat=None,
                 )
         except (aiohttp.ClientError, TimeoutError, OSError) as err:
             if isinstance(err, aiohttp.ClientConnectorError):
                 # Not reachable under this address: the next try uses the other.
-                self._client.use_other_address(f"{type(err).__name__}: {err}")
+                self._client.use_other_address(f"{type(err).__name__}: {err}", failed=address)
             raise _DisconnectedError(f"cannot connect WebSocket: {type(err).__name__}: {err}") from err
 
         self._ws = ws

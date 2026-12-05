@@ -395,6 +395,7 @@ async def test_setup_ignores_an_ip_address_now_used_by_another_zapp(
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert entry.runtime_data.client.address == host
+        assert CONF_IP_ADDRESS not in entry.data  # Smartbutton requests must not go there either
         cover = _entity_id(hass, f"zapp_{device.serial}_ch1", "cover")
         await hass.services.async_call("cover", "open_cover", {"entity_id": cover}, blocking=True)
         assert (1, "open") in device.commands
