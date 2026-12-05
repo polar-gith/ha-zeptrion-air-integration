@@ -262,3 +262,50 @@ async def test_set_brightness_commands(fake_zapp) -> None:
             await client.async_channel_set_brightness(2, 300)
             await client.async_channel_set_brightness(2, 128)
     assert device.commands == [(2, "off"), (2, "on"), (2, "on"), (2, "dim_down_2739")]
+
+
+async def test_ip_address_first_and_host_name_as_fallback(fake_zapp) -> None:
+    """Requests go to the last known IP; if it fails, the name takes over (and the other way round)."""
+    device, host = fake_zapp
+    async with aiohttp.ClientSession() as session:
+        # name lookup broken (as with failing mDNS): the IP address works
+        client = ZeptrionAirApiClient("zapp-99999999.invalid", session, ip_address=host)
+        assert client.address == host
+        await client.async_channel_open(1)
+        assert client.websocket_url == f"ws://{host}/zrap/ws"
+
+        # the IP address changed: the request goes to the name, even a timed move
+        client = ZeptrionAirApiClient(host, session, ip_address="127.0.0.1:1")
+        await client.async_channel_move_close(1, 600)
+        assert client.address == host
+        assert device.commands[-2:] == [(1, "open"), (1, "move_close_600")]
+
+        # neither reachable: one clear error, no endless switching
+        client = ZeptrionAirApiClient("zapp-99999999.invalid", session, ip_address="127.0.0.1:1")
+        with pytest.raises(ZeptrionAirApiClientCommunicationError):
+            await client.async_channel_open(1)
+        assert client.address_count == 2
+
+        # IPv6 address gets brackets; same address twice counts once
+        client = ZeptrionAirApiClient("::1", session, ip_address="::1")
+        assert client.address == "[::1]" and client.address_count == 1
+
+
+async def test_event_stream_switches_to_the_other_address(fake_zapp) -> None:
+    """The event stream reconnects under the other address when one is unreachable."""
+    device, host = fake_zapp
+    connection: list[bool] = []
+    async with aiohttp.ClientSession() as session:
+        client = ZeptrionAirApiClient(host, session, ip_address="127.0.0.1:1")
+        listener = ZeptrionAirWebsocketListener(
+            client,
+            on_channel_update=lambda ch, val, snap: None,
+            on_connection=lambda up, err: connection.append(up),
+            backoff_min=0.05,
+        )
+        await listener.start()
+        try:
+            await _wait_for(lambda: True in connection)
+            assert client.address == host
+        finally:
+            await listener.stop()

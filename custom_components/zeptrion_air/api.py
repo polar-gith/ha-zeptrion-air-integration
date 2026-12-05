@@ -14,6 +14,7 @@ Request rules, following the zApp protocol notes of diaznet/zeptrionair-api
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
 import random
@@ -52,6 +53,15 @@ class ZeptrionAirApiClientNotFoundError(
     """The device answered 404 (e.g. no Smartfront fitted)."""
 
 
+def _url_host(address: str) -> str:
+    """Return the address as URL host; an IPv6 address gets brackets."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address  # host name, or host:port
+    return f"[{ip}]" if ip.version == 6 else str(ip)
+
+
 class ZeptrionAirApiClient:
     """Zeptrion Air API Client."""
 
@@ -64,9 +74,16 @@ class ZeptrionAirApiClient:
         enable_jitter: bool = True,
         request_timeout: float = 10.0,
         max_parallel_requests: int = MAX_PARALLEL_REQUESTS,
+        ip_address: str | None = None,
     ) -> None:
         self._hostname = hostname
-        self._baseurl = f"http://{hostname}"
+        # Two ways to reach the zApp: its last known IP address (no name
+        # lookup needed) and its mDNS name (follows a changed address).
+        # Requests go to the first; if it cannot be reached, to the other.
+        self._addresses: list[str] = []
+        for address in (ip_address, hostname):
+            if address and _url_host(address) not in self._addresses:
+                self._addresses.append(_url_host(address))
         self._session = session
         self._max_retries = max(1, max_retries)
         self._base_delay = base_delay
@@ -86,9 +103,34 @@ class ZeptrionAirApiClient:
         return self._session
 
     @property
+    def address(self) -> str:
+        """Return the address requests currently go to (IP address or host name)."""
+        return self._addresses[0]
+
+    @property
+    def address_count(self) -> int:
+        """Return how many addresses are known (IP address and/or host name)."""
+        return len(self._addresses)
+
+    @property
+    def _baseurl(self) -> str:
+        return f"http://{self._addresses[0]}"
+
+    @property
     def websocket_url(self) -> str:
         """Return the URL of the device's event WebSocket."""
-        return f"ws://{self._hostname}/zrap/ws"
+        return f"ws://{self._addresses[0]}/zrap/ws"
+
+    def use_other_address(self, reason: object) -> bool:
+        """Switch to the other address after a connection failure; False if there is none."""
+        if len(self._addresses) < 2:
+            return False
+        failed = self._addresses.pop(0)
+        self._addresses.append(failed)
+        _LOGGER.info(
+            "[%s] %s not reachable (%s), using %s", self._hostname, failed, reason, self._addresses[0]
+        )
+        return True
 
     # ------------------------------------------------------------------ core
 
@@ -124,12 +166,14 @@ class ZeptrionAirApiClient:
         Raises ZeptrionAirApiClientNotFoundError on 404 and
         ZeptrionAirApiClientCommunicationError on any other failure.
         """
-        url = f"{self._baseurl}{path}"
         attempts = self._max_retries if retry else (2 if resend_if_dropped else 1)
         last_error: Exception | None = None
         headers = {**(headers or {}), "Connection": "close"}
+        switches_left = len(self._addresses) - 1
 
-        for attempt in range(attempts):
+        attempt = 0
+        while attempt < attempts:
+            url = f"{self._baseurl}{path}"
             retryable = False
             try:
                 async with self._semaphore:
@@ -162,6 +206,18 @@ class ZeptrionAirApiClient:
                     f"{method.upper()} {path} on {self._hostname}: timeout after {timeout or self._request_timeout:.0f} s"
                 )
                 last_error.__cause__ = err
+            except aiohttp.ClientConnectorError as err:
+                # Not connected at all (name lookup or connect failed): the
+                # request never left, so the other address may take it, even
+                # a timed move.
+                if switches_left > 0 and self.use_other_address(f"{type(err).__name__}: {err}"):
+                    switches_left -= 1
+                    continue
+                retryable = retry
+                last_error = ZeptrionAirApiClientCommunicationError(
+                    f"{method.upper()} {path} on {self._hostname}: {type(err).__name__}: {err}"
+                )
+                last_error.__cause__ = err
             except (aiohttp.ClientError, OSError) as err:
                 retryable = retry or isinstance(err, aiohttp.ServerDisconnectedError)
                 last_error = ZeptrionAirApiClientCommunicationError(
@@ -176,6 +232,7 @@ class ZeptrionAirApiClient:
                 "%s (attempt %s/%s), retrying in %.1f s", last_error, attempt + 1, attempts, delay
             )
             await asyncio.sleep(delay)
+            attempt += 1
 
         assert last_error is not None
         raise last_error

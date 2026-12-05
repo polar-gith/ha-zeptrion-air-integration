@@ -41,6 +41,7 @@ from .frontend import async_setup_frontend
 
 from .const import (
     CONF_HOSTNAME,
+    CONF_IP_ADDRESS,
     DOMAIN,
     LOGGER,
     OBSOLETE_OPTIONS,
@@ -108,7 +109,12 @@ async def async_setup_entry(
     """Set up the Zeptrion Air Hub from a config entry."""
 
     hostname: str = entry.data[CONF_HOSTNAME] 
-    api_client: ZeptrionAirApiClient = ZeptrionAirApiClient(hostname=hostname, session=async_get_clientsession(hass))
+    api_client: ZeptrionAirApiClient = ZeptrionAirApiClient(
+        hostname=hostname,
+        session=async_get_clientsession(hass),
+        # The address zeroconf last announced: reachable without mDNS lookup
+        ip_address=entry.data.get(CONF_IP_ADDRESS),
+    )
 
     coordinator: ZeptrionAirDataUpdateCoordinator = ZeptrionAirDataUpdateCoordinator(hass=hass, client=api_client)
     integration_obj: Integration = async_get_loaded_integration(hass, entry.domain)

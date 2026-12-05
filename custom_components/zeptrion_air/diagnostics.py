@@ -50,6 +50,12 @@ async def async_get_config_entry_diagnostics(
     }
     if runtime_data is not None:
         diagnostics["device"] = runtime_data.coordinator.data
+        client = runtime_data.client
+        # Not the address itself (redacted elsewhere): whether IP or name is in use
+        diagnostics["connection"] = {
+            "via": "host name" if client.address.startswith("zapp-") else "IP address",
+            "addresses_known": client.address_count,
+        }
         diagnostics["smartfront"] = runtime_data.smartfront
         diagnostics["keys"] = [key.as_attributes() for key in runtime_data.keys]
         diagnostics["smartfront_leds"] = (
