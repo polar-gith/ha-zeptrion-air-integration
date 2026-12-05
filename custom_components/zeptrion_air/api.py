@@ -113,10 +113,6 @@ class ZeptrionAirApiClient:
         return len(self._addresses)
 
     @property
-    def _baseurl(self) -> str:
-        return f"http://{self._addresses[0]}"
-
-    @property
     def websocket_url(self) -> str:
         """Return the URL of the device's event WebSocket."""
         return f"ws://{self._addresses[0]}/zrap/ws"

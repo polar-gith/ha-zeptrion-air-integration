@@ -107,7 +107,11 @@ def _entry_of_device(hass: HomeAssistant, device_id: str) -> ConfigEntry:
     device = dr.async_get(hass).async_get(device_id)
     if device is None:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_not_found", translation_placeholders={"device_id": device_id})
-    for entry_id in device.config_entries:
+    # A device belongs to one config entry (config_entry_id since Home Assistant
+    # 2026.7; the set config_entries is deprecated and goes in 2027.10).
+    entry_id = getattr(device, "config_entry_id", None)
+    entry_ids = [entry_id] if entry_id else list(device.config_entries)
+    for entry_id in entry_ids:
         if (entry := _loaded_entry(hass, entry_id)) is not None:
             return entry
     raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_a_loaded_zapp", translation_placeholders={"device": str(device.name_by_user or device.name)})

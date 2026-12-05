@@ -113,7 +113,6 @@ async def async_setup_entry(
 
     main_hub_device_info: dict[str, Any] = platform_data.get("hub_device_info", {})
     identified_channels_list: list[dict[str, Any]] = platform_data.get("identified_channels", [])
-    hub_entry_title: str = platform_data.get("entry_title", "Zeptrion Air Hub")
 
     hub_serial_for_blinds: str = platform_data["hub_serial"]
 
@@ -182,7 +181,6 @@ async def async_setup_entry(
                     device_info_for_blind_entity=blind_device_info,
                     channel_id=channel_id,
                     hub_serial=hub_serial_for_blinds,
-                    entry_title=hub_entry_title,
                     entity_base_slug=entity_base_slug
                 )
             )
@@ -247,7 +245,6 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         device_info_for_blind_entity: dict[str, Any],
         channel_id: int,
         hub_serial: str,
-        entry_title: str,
         entity_base_slug: str,
     ) -> None:
         """Initialize the Zeptrion Air blind."""
@@ -533,7 +530,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         client = self.config_entry.runtime_data.client
         timed = milliseconds <= MAX_TIMED_MOVE_MS
         self._motion.hint(
-            direction, time.monotonic(), target=target, timed=timed,
+            direction, time.monotonic(), timed=timed,
             seconds=max(100, milliseconds) / 1000 if timed else None,
         )
         if timed:

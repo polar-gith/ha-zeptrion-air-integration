@@ -22,7 +22,6 @@ SENSOR_TYPE_NAME: str = "name"
 SENSOR_TYPE_GROUP: str = "group"
 SENSOR_TYPE_ICON_ID: str = "icon_id" # From the API it's <icon>, let's call it icon_id
 
-SENSOR_TYPES_TO_REGISTER: list[str] = [SENSOR_TYPE_NAME, SENSOR_TYPE_GROUP, SENSOR_TYPE_ICON_ID]
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -78,16 +77,12 @@ async def async_setup_entry(
             if info_data["value"] is not None:
                 new_entities.append(
                     ZeptrionAirChannelSensor(
-                        config_entry_unique_id=str(entry.unique_id or entry.entry_id),
                         entry_id=entry.entry_id,
                         hub_serial=hub_serial,
                         channel_id=channel_id,
                         channel_device_identifier=channel_device_identifier, 
                         sensor_type=sensor_type,
-                        sensor_type_slug=info_data["slug"],
                         initial_value=info_data["value"],
-                        # Base name for the channel, e.g., "Living Room Blind CH1" (friendly name)
-                        channel_base_name=parent_device_name,
                         # Stable base slug for entity ID generation
                         entity_base_slug=entity_base_slug
                     )
@@ -140,15 +135,12 @@ class ZeptrionAirChannelSensor(SensorEntity):
 
     def __init__(
         self,
-        config_entry_unique_id: str,
         entry_id: str,
         hub_serial: str,
         channel_id: int,
         channel_device_identifier: tuple[str, str],
         sensor_type: str,
-        sensor_type_slug: str,
         initial_value: str,
-        channel_base_name: str,
         entity_base_slug: str
     ) -> None:
         '''Initialize the sensor.'''

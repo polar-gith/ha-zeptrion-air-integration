@@ -161,7 +161,6 @@ class CoverMotion:
         self._stop_requested = False
         self._timed = False
         self._hint: _Hint | None = None
-        self._target: float | None = None
         self._scene_from: float | None = None
         self._scene_tilt: float | None = None
         self._user_stop = False
@@ -177,7 +176,6 @@ class CoverMotion:
         self,
         direction: Direction | None,
         now: float,
-        target: float | None = None,
         timed: bool = False,
         seconds: float | None = None,
     ) -> None:
@@ -190,7 +188,6 @@ class CoverMotion:
         time, not the reported one.
         """
         self._hint = _Hint(direction, now, timed, seconds=seconds)
-        self._target = target
 
     def scene_hint(self, now: float) -> None:
         """A scene S1-S4 was recalled.
@@ -203,7 +200,6 @@ class CoverMotion:
         end stop of the first run is told by its duration (see _finish).
         """
         self._hint = _Hint(None, now, scene=True)
-        self._target = None
 
     def key_released(self, now: float) -> None:
         """A wall key of this channel was released."""
@@ -405,7 +401,6 @@ class CoverMotion:
             self.position, self.end_stop, self.tilt = echo
             self.direction = None
             self._started_at = None
-            self._target = None
             return Run(direction=None, duration=duration, stopped_by_hand=True, start_end=None, timed=True)
         commanded, self._commanded = self._commanded, None
         # Position and slats: a timed command from Home Assistant runs for its
@@ -475,7 +470,6 @@ class CoverMotion:
         self._started_at = None
         self._start_position = None
         self._start_tilt = None
-        self._target = None
         return run
 
     def _scene_end_stop(

@@ -7,7 +7,16 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from homeassistant.helpers import update_coordinator as _update_coordinator
+
+# Home Assistant 2026.12+ logs an unreachable device once at info level instead
+# of as error; older versions only know UpdateFailed.
+UpdateFailedUnreachable: type[UpdateFailed] = getattr(
+    _update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
+
 from .api import (
+    ZeptrionAirApiClientCommunicationError,
     ZeptrionAirApiClientError,
 )
 from .const import DOMAIN, LOGGER
@@ -77,6 +86,8 @@ class ZeptrionAirDataUpdateCoordinator(DataUpdateCoordinator):
 
             LOGGER.debug("Coordinator data update: %s", data)
             return data
+        except ZeptrionAirApiClientCommunicationError as exception:
+            # not reachable (switched off, Wi-Fi, name lookup): logged once at info level
+            raise UpdateFailedUnreachable(f"Error communicating with API: {exception}") from exception
         except ZeptrionAirApiClientError as exception:
-            # This will catch errors from both async_get_device_identification and async_get_rssi
             raise UpdateFailed(f"Error communicating with API: {exception}") from exception

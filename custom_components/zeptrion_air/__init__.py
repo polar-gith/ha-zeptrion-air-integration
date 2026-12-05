@@ -17,7 +17,6 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.loader import async_get_loaded_integration, Integration
 from homeassistant.helpers import device_registry
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from datetime import timedelta
@@ -117,13 +116,7 @@ async def async_setup_entry(
     )
 
     coordinator: ZeptrionAirDataUpdateCoordinator = ZeptrionAirDataUpdateCoordinator(hass=hass, client=api_client)
-    integration_obj: Integration = async_get_loaded_integration(hass, entry.domain)
-    
-    entry.runtime_data = ZeptrionAirData(
-        client=api_client,
-        coordinator=coordinator,
-        integration=integration_obj
-    )
+    entry.runtime_data = ZeptrionAirData(client=api_client, coordinator=coordinator)
     coordinator.config_entry = entry  # type: ignore[assignment]  # ZeptrionAirConfigEntry is the same entry, typed
 
     try:

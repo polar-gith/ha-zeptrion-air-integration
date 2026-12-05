@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING, Any, Callable
 from homeassistant.config_entries import ConfigEntry
 
 if TYPE_CHECKING:
-    from homeassistant.loader import Integration
-
     from .api import ZeptrionAirApiClient
     from .leds import SmartfrontLeds
     from .coordinator import ZeptrionAirDataUpdateCoordinator
@@ -21,7 +19,6 @@ class ZeptrionAirData:
 
     client: ZeptrionAirApiClient
     coordinator: ZeptrionAirDataUpdateCoordinator
-    integration: Integration
     websocket_listener: "ZeptrionAirWebsocketListener | None" = None
     websocket_watchdog_cancel_callback: Callable[[], None] | None = None
     # Smartfront (None if the zApp has no Smartfront fitted)

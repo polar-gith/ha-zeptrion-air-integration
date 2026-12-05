@@ -12,10 +12,7 @@ DOMAIN: str = "zeptrion_air"
 
 CONF_NAME: str ="name"
 CONF_IP_ADDRESS: str = "ip_address"
-CONF_PORT: str = "port"
 CONF_HOSTNAME: str = "hostname"
-CONF_TYPE: str = "type"
-CONF_FIRMWARE: str = "firmware"
 CONF_STEP_DURATION_MS: str = "step_duration_ms"
 # Removed options, dropped from config entries by the migration to 1.2
 OBSOLETE_OPTIONS: tuple[str, ...] = ("light_polling",)
@@ -41,7 +38,6 @@ SERVICE_REMEMBER_SMARTBUTTON: str = "remember_smartbutton"
 
 # Default values
 DEFAULT_STEP_DURATION_MS: int = 250
-DEFAULT_LIGHT_POLLING: bool = False
 DEFAULT_AUTO_TRAVEL_TIMES: bool = True
 
 # Validation values
@@ -94,12 +90,8 @@ SIGNAL_CHANNEL_DESCRIPTOR: str = "zeptrion_air_chdes_{}"
 # Smartfront key events
 EVENT_PRESS: str = "press"
 EVENT_RELEASE: str = "release"
-MAX_SMARTFRONT_KEYS: int = 8
 
 # Blind travel times (options, seconds; 0 / missing = unknown)
-MAX_CHANNELS: int = 4
-
-
 def travel_option_key(direction: str, channel: int) -> str:
     """Option key of a blind's travel time, e.g. ``travel_up_ch1``."""
     return f"travel_{direction}_ch{channel}"

@@ -101,7 +101,7 @@ def test_timed_move_is_neither_full_run_nor_sample() -> None:
     samples = TravelTimeSamples()
     motion = CoverMotion(TRAVEL, position=0.0)
     motion.end_stop = "bottom"
-    motion.hint("up", 0.0, target=50.0, timed=True)
+    motion.hint("up", 0.0, timed=True)
     motion.on_value(100, 0.0)
     run = motion.on_value(0, 25.0)  # stops by itself
     assert motion.position == 50.0

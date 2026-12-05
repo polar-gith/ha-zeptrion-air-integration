@@ -1,6 +1,8 @@
 # Zeptrion Air for Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=polar-gith&repository=ha-zeptrion-air-integration&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 [![Quality scale: Platinum (self-assessed)](https://img.shields.io/badge/quality%20scale-platinum%20%28self--assessed%29-E5E4E2)](docs/details.md#quality)
 [![Tests](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/tests.yml/badge.svg)](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/tests.yml)
@@ -23,8 +25,10 @@ Control your **Feller zeptrionAIR** switches (zApps) from Home Assistant: blinds
 
 Requires Home Assistant 2026.8 or newer.
 
+<!-- ha-marketplace:exclude-start -->
 1. Click the button above, or in Home Assistant open **Settings → Marketplace** (HACS on Home Assistant 2026.10 and older) and search for *Zeptrion Air*.
 2. Install it and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 3. Your zApps are found automatically. Confirm them under **Settings → Devices & services**.
 
 **Tip:** update the zApps to the latest firmware first, in Feller's zeptrion app under **Configuration → Verify and update firmware**.
