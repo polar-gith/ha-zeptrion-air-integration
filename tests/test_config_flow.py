@@ -96,7 +96,7 @@ async def test_reconfigure_changes_the_address(hass: HomeAssistant, fake_zapp) -
     device, host = fake_zapp
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id=device.serial, minor_version=2,
-        data={CONF_HOSTNAME: "192.0.2.40"},
+        data={CONF_HOSTNAME: "192.0.2.40", CONF_IP_ADDRESS: "192.0.2.40"},
     )
     entry.add_to_hass(hass)
     result = await entry.start_reconfigure_flow(hass)
@@ -107,6 +107,28 @@ async def test_reconfigure_changes_the_address(hass: HomeAssistant, fake_zapp) -
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_HOSTNAME] == host
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_reconfigure_with_a_name_drops_the_stale_ip_address(
+    hass: HomeAssistant, fake_zapp
+) -> None:
+    """A host name entered on reconfigure: the old IP address is not tried first any more."""
+    device, host = fake_zapp
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=device.serial, minor_version=2,
+        data={CONF_HOSTNAME: "zapp-old.local", CONF_IP_ADDRESS: "192.0.2.40"},
+    )
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOSTNAME: host}  # "127.0.0.1:port" counts as a name
+    )
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data[CONF_HOSTNAME] == host
+    assert CONF_IP_ADDRESS not in entry.data
     await hass.async_block_till_done()
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

@@ -132,6 +132,16 @@ class ZeptrionAirApiClient:
         )
         return True
 
+    def drop_current_address(self, reason: object) -> bool:
+        """Stop using the current address for good (it reaches another device); False if it is the only one."""
+        if len(self._addresses) < 2:
+            return False
+        dropped = self._addresses.pop(0)
+        _LOGGER.warning(
+            "[%s] Not using %s any more (%s), using %s", self._hostname, dropped, reason, self._addresses[0]
+        )
+        return True
+
     # ------------------------------------------------------------------ core
 
     def _calculate_retry_delay(self, attempt: int) -> float:

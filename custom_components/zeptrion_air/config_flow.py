@@ -279,10 +279,13 @@ class ZeptrionAirConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not errors:
                 await self.async_set_unique_id(str(serial))
                 self._abort_if_unique_id_mismatch(reason="wrong_device")
-                data_updates: dict[str, Any] = {CONF_HOSTNAME: host}
+                data = {**entry.data, CONF_HOSTNAME: host}
                 if _looks_like_ip(host):
-                    data_updates[CONF_IP_ADDRESS] = host
-                return self.async_update_reload_and_abort(entry, data_updates=data_updates)
+                    data[CONF_IP_ADDRESS] = host
+                else:
+                    # A stale IP address would still be tried first; discovery fills in the new one.
+                    data.pop(CONF_IP_ADDRESS, None)
+                return self.async_update_reload_and_abort(entry, data=data)
 
         schema = vol.Schema(
             {vol.Required(CONF_HOSTNAME, default=entry.data.get(CONF_HOSTNAME, "")): str}

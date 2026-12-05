@@ -367,3 +367,51 @@ async def test_smartfront_without_used_keys(hass: HomeAssistant, fake_zapp) -> N
     assert er.async_get(hass).async_get_entity_id("event", DOMAIN, f"zapp_{device.serial}_wall_keys") is None
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_setup_ignores_an_ip_address_now_used_by_another_zapp(
+    hass: HomeAssistant, fake_zapp, socket_enabled
+) -> None:
+    """The router gave the stored IP to another zApp: the host name is used instead."""
+    from aiohttp.test_utils import TestServer
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.zeptrion_air.const import CONF_IP_ADDRESS
+
+    from .fake_zapp import FakeZapp
+
+    device, host = fake_zapp
+    other = FakeZapp()
+    other.serial = "87654321"
+    server = TestServer(other.app, host="127.0.0.1")
+    await server.start_server()
+    other_host = f"127.0.0.1:{server.port}"
+    try:
+        entry = MockConfigEntry(
+            domain=DOMAIN, title="zapp-x", unique_id=device.serial,
+            data={CONF_HOSTNAME: host, CONF_IP_ADDRESS: other_host},
+        )
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.runtime_data.client.address == host
+        cover = _entity_id(hass, f"zapp_{device.serial}_ch1", "cover")
+        await hass.services.async_call("cover", "open_cover", {"entity_id": cover}, blocking=True)
+        assert (1, "open") in device.commands
+        assert other.commands == []
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+        # name not reachable either: retry later, never steer the other zApp
+        entry2 = MockConfigEntry(
+            domain=DOMAIN, title="zapp-y", unique_id="11111111",
+            data={CONF_HOSTNAME: "127.0.0.1:1", CONF_IP_ADDRESS: other_host},
+        )
+        entry2.add_to_hass(hass)
+        await hass.config_entries.async_setup(entry2.entry_id)
+        await hass.async_block_till_done()
+        assert entry2.state is ConfigEntryState.SETUP_RETRY
+        assert other.commands == []
+    finally:
+        await other.drop_websockets()
+        await server.close()

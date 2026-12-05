@@ -135,6 +135,7 @@ async def async_setup_entry(
             LOGGER.error(f"Failed to fetch initial device identification data for {hostname} using api_client.")
             entry.runtime_data = None
             return False
+        device_data_api = await _identify_this_zapp(api_client, entry, device_data_api)
 
         # Fetch initial RSSI - supplemental, non-critical for setup to proceed
         rssi_value = None
@@ -410,6 +411,31 @@ async def async_unload_entry(
                 LOGGER.debug(f"[{entry.data.get(CONF_HOSTNAME, 'Unknown Host')}] Clearing non-ZeptrionAirData from entry.runtime_data.")
             entry.runtime_data = None 
     return unload_ok
+
+
+async def _identify_this_zapp(
+    api_client: ZeptrionAirApiClient, entry: ConfigEntry, ident: dict[str, Any]
+) -> dict[str, Any]:
+    """Make sure the stored IP address still reaches this zApp, not another one.
+
+    The router may have given the old IP address to another zApp. Then the
+    serial number differs and the host name is asked instead; if that fails,
+    setup is retried later rather than steering the wrong device.
+    """
+    id_data = ident.get("id")
+    serial = id_data.get("sn") if isinstance(id_data, dict) else None
+    if (
+        not entry.unique_id
+        or not serial
+        or serial == entry.unique_id
+        or api_client.address == api_client.hostname
+    ):
+        return ident
+    if not api_client.drop_current_address(
+        f"the IP address now belongs to another zApp, serial number {serial}"
+    ):
+        return ident
+    return await api_client.async_get_device_identification()
 
 
 async def async_reload_entry(
