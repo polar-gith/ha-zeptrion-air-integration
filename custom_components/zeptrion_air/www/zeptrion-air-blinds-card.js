@@ -251,7 +251,17 @@ class ZeptrionAirBlindsCard extends HTMLElement {
         : label;
     const closed = stateObj.state === 'closed';
     root.getElementById('badge').className = closed ? 'badge closed' : 'badge';
-    root.getElementById('icon').setAttribute?.('icon', closed ? 'mdi:window-shutter' : 'mdi:window-shutter-open');
+    // venetian blinds (device class blind) get the blinds icon, roller shutters the shutter icon
+    const icon = stateObj.attributes.device_class === 'blind'
+      ? (closed ? 'mdi:blinds-horizontal-closed' : 'mdi:blinds-horizontal')
+      : (closed ? 'mdi:window-shutter' : 'mdi:window-shutter-open');
+    root.getElementById('icon').setAttribute?.('icon', icon);
+    // a roller shutter has no slats: no tilt buttons
+    const tilt = Boolean((stateObj.attributes.supported_features || 0) & 16);
+    for (const id of ['tilt-open-btn', 'tilt-close-btn']) {
+      const button = root.getElementById(id);
+      if (button && button.style) button.style.display = tilt ? '' : 'none';
+    }
     root.getElementById('up-btn').classList?.toggle('active', stateObj.state === 'opening');
     root.getElementById('down-btn').classList?.toggle('active', stateObj.state === 'closing');
   }
