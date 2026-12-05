@@ -162,7 +162,8 @@ class EventStream:
             while True:
                 wait = self._liveness
                 if resync_at is not None:
-                    wait = max(0.0, min(wait, resync_at - loop.time()))
+                    # aiohttp reads timeout=0 as "no timeout", so never pass 0
+                    wait = max(0.01, min(wait, resync_at - loop.time()))
                 try:
                     message = await ws.receive(timeout=wait)
                 except TimeoutError:

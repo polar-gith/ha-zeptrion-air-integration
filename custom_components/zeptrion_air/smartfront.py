@@ -1,23 +1,23 @@
-"""Smartfront helpers: key functions (btfu), key press tracking, sensor values.
+"""Smartfront helpers: key functions (btfu) and sensor values.
 
-The decoding follows the observations documented by Jeremy Diaz (diaznet) in
-zeptrionair-api, docs/protocol.md sections 4.8, 5.2 and 6 (MIT licence):
-https://github.com/diaznet/zeptrionair-api
+The keys are decoded by the library (zeptrionair-api by diaznet, MIT); this
+module keeps the integration's own view of a key (channels as a sorted tuple,
+entity attributes) and the keys of button faces without ``btfu``.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
+
+from .zeptrionair_api.models import KeyFunction as _LibraryKeyFunction
+from .zeptrionair_api.parsing import parse_btfu as _library_parse_btfu
+from .zeptrionair_api.parsing import parse_key_function as _library_parse_key_function
 
 KeyKind = Literal["unused", "smartbutton", "channel", "unknown"]
 Direction = Literal["up", "down"]
 
-# btfu channel bitmask: 8 = ch1, 4 = ch2, 2 = ch3, 1 = ch4 (ch3/ch4 presumed).
-_BITMASK_CHANNELS: dict[int, int] = {8: 1, 4: 2, 2: 3, 1: 4}
-_DIRECTIONS: dict[str, Direction] = {"5": "up", "6": "down"}
 
 
 @dataclass(frozen=True)
@@ -50,21 +50,18 @@ class KeyEvent:
 
 
 def parse_key_function(key: int, code: str) -> KeyFunction:
-    """Decode one ``btfu`` entry (heuristic)."""
-    code = code.strip()
-    if code in ("", "0"):
-        return KeyFunction(key=key, raw=code, kind="unused")
-    if code == "1000":
-        return KeyFunction(key=key, raw=code, kind="smartbutton")
-    if re.fullmatch(r"\d{4}", code):
-        mask = int(code[0])
-        channels = tuple(sorted(ch for bit, ch in _BITMASK_CHANNELS.items() if mask & bit))
-        direction = _DIRECTIONS.get(code[1])
-        if channels and direction is not None:
-            return KeyFunction(
-                key=key, raw=code, kind="channel", channels=channels, direction=direction
-            )
-    return KeyFunction(key=key, raw=code, kind="unknown")
+    """Decode one ``btfu`` entry (heuristic, by the library)."""
+    return _from_library(_library_parse_key_function(key, code))
+
+
+def _from_library(function: _LibraryKeyFunction) -> KeyFunction:
+    return KeyFunction(
+        key=function.key,
+        raw=function.raw,
+        kind=function.kind,
+        channels=tuple(sorted(function.channels)),
+        direction=function.direction,
+    )
 
 
 def legacy_keys(count: int) -> tuple[KeyFunction, ...]:
@@ -80,37 +77,7 @@ def parse_btfu(btfu: str | None) -> tuple[KeyFunction, ...]:
     """Decode the comma-separated ``btfu`` list (key 1 first)."""
     if not btfu or not str(btfu).strip():
         return ()
-    return tuple(
-        parse_key_function(index, code)
-        for index, code in enumerate(str(btfu).split(","), start=1)
-    )
-
-
-@dataclass
-class KeyStateTracker:
-    """Turns successive ``bta`` strings ("......P..") into press/release events."""
-
-    functions: dict[int, KeyFunction] = field(default_factory=dict)
-    _pressed: set[int] = field(default_factory=set)
-
-    def set_keys(self, keys: Iterable[KeyFunction]) -> None:
-        self.functions = {function.key: function for function in keys}
-
-    def reset(self) -> None:
-        self._pressed.clear()
-
-    def update(self, bta: str) -> list[KeyEvent]:
-        pressed = {index + 1 for index, char in enumerate(bta) if char.upper() == "P"}
-        events = [
-            KeyEvent(key=key, pressed=False, function=self.functions.get(key), raw=bta)
-            for key in sorted(self._pressed - pressed)
-        ]
-        events += [
-            KeyEvent(key=key, pressed=True, function=self.functions.get(key), raw=bta)
-            for key in sorted(pressed - self._pressed)
-        ]
-        self._pressed = pressed
-        return events
+    return tuple(_from_library(function) for function in _library_parse_btfu(str(btfu)))
 
 
 def parse_sensor_value(value: Any) -> float | None:
