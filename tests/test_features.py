@@ -287,3 +287,28 @@ def test_helpers() -> None:
     assert truncate_utf8("abc", 32) == "abc"
     assert truncate_utf8("éé", 3) == "é"
     assert compact_smartbutton_requests([{"req": "GET", "loc": "a"}]) == {"req": "GET", "loc": "a"}
+
+
+async def test_dim_time_per_dimmer(hass: HomeAssistant, fake_zapp) -> None:
+    """The dim time option of a dimmer sets how long it dims down for a brightness."""
+    from unittest.mock import AsyncMock, patch
+
+    device, host = fake_zapp
+    device.channels[2]["cat"] = "3"  # dimmer
+    entry = MockConfigEntry(
+        domain=DOMAIN, title=f"zapp-{device.serial}", unique_id=device.serial,
+        minor_version=4, data={CONF_HOSTNAME: host}, options={"dim_time_ch2": 2000},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    light = _eid(hass, "light", f"zapp_{device.serial}_ch2_light")
+    with patch("custom_components.zeptrion_air.api.asyncio.sleep", AsyncMock()):
+        await hass.services.async_call("light", "turn_on", {"entity_id": light, "brightness": 128}, blocking=True)
+    assert (2, f"dim_down_{round(127 / 255 * 2000)}") in device.commands
+
+    # the options form offers the dim time of the dimmer
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    fields = {str(key) for key in result["data_schema"].schema}
+    assert "dim_time_ch2" in fields
+    await _unload(hass, entry)

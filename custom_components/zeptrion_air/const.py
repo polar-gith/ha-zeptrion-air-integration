@@ -113,7 +113,11 @@ def blind_type_option_key(channel: int) -> str:
 BLIND_TYPE_AUTO = "auto"
 BLIND_TYPE_VENETIAN = "venetian"
 BLIND_TYPE_ROLLER = "roller"
-BLIND_TYPES = (BLIND_TYPE_AUTO, BLIND_TYPE_VENETIAN, BLIND_TYPE_ROLLER)
+# awning: device class awning, no slats; "auto" picks it for channels set up as
+# awning in the zApp (category 6)
+BLIND_TYPE_AWNING = "awning"
+BLIND_TYPES = (BLIND_TYPE_AUTO, BLIND_TYPE_VENETIAN, BLIND_TYPE_ROLLER, BLIND_TYPE_AWNING)
+CHANNEL_CATEGORY_AWNING = 6
 
 
 def tilt_dead_option_key(channel: int) -> str:
@@ -132,5 +136,12 @@ def is_travel_option(key: str) -> bool:
     return key.startswith(("travel_up_ch", "travel_down_ch", "tilt_time_ch", "tilt_dead_time_ch"))
 
 # Time a zApp dimmer needs to dim from 100 % to its minimum (wall key held down),
-# measured on a 3340-2-B with firmware 01.08.28: about 5.5 s.
+# measured on a 3340-2-B with firmware 01.08.28: about 5.5 s. Option per dimmer.
 DIMMER_FULL_TRAVEL_MS = 5500
+MIN_DIM_TIME_MS = 1000
+MAX_DIM_TIME_MS = 20000
+
+
+def dim_time_option_key(channel: int) -> str:
+    """Option key of a dimmer's full dim time in ms, e.g. ``dim_time_ch2``."""
+    return f"dim_time_ch{channel}"

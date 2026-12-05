@@ -10,6 +10,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import voluptuous as vol
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import callback 
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
@@ -33,6 +34,10 @@ from .const import (
     MAX_STEP_DURATION_MS,
     BLIND_TYPE_AUTO,
     BLIND_TYPES,
+    DIMMER_FULL_TRAVEL_MS,
+    MAX_DIM_TIME_MS,
+    MIN_DIM_TIME_MS,
+    dim_time_option_key,
     DEFAULT_TILT_DEAD_TIME_MS,
     blind_type_option_key,
     MAX_TILT_DEAD_TIME_MS,
@@ -162,6 +167,17 @@ class ZeptrionAirConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         return await self.async_step_confirm()
 
+    def _serial_of_known_mac(self, macaddress: str) -> str | None:
+        """Serial number of a configured zApp with this MAC address, if any."""
+        mac = dr.format_mac(macaddress)
+        for device in dr.async_get(self.hass).async_get_devices(
+            connections={(dr.CONNECTION_NETWORK_MAC, mac)}
+        ):
+            for identifier_domain, identifier in device.identifiers:
+                if identifier_domain == DOMAIN and "_ch" not in identifier:
+                    return identifier
+        return None
+
     async def async_step_dhcp(self, discovery_info: DhcpServiceInfo) -> config_entries.ConfigFlowResult:
         """Handle a zApp seen by DHCP (host name ``zapp-<serial>``).
 
@@ -172,7 +188,14 @@ class ZeptrionAirConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         ip_address: str = str(discovery_info.ip)
         serial = hostname.split(".")[0].removeprefix("zapp-")
         if not serial or serial == hostname:
-            return self.async_abort(reason="not_zeptrion_device")
+            # A zApp already set up, found by its MAC address under another host
+            # name (manifest: registered_devices): keep its IP address up to date.
+            serial = self._serial_of_known_mac(discovery_info.macaddress) or ""
+            if not serial:
+                return self.async_abort(reason="not_zeptrion_device")
+            await self.async_set_unique_id(serial)
+            self._abort_if_unique_id_configured(updates={CONF_IP_ADDRESS: ip_address})
+            return self.async_abort(reason="not_zeptrion_device")  # pragma: no cover - entry exists
 
         await self.async_set_unique_id(serial)
         updates: dict[str, Any] = {CONF_IP_ADDRESS: ip_address}
@@ -345,7 +368,16 @@ class ZeptrionAirOptionsFlowHandler(config_entries.OptionsFlow):
         # Travel times of the blind channels (seconds; 0 = unknown, no position)
         platform_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id, {})
         travel_fields: dict[Any, Any] = {}
+        dim_fields: dict[Any, Any] = {}
         for channel in platform_data.get("identified_channels", []):
+            if channel.get("device_type") == "light_dimmer":
+                # full dim time of this dimmer (100 % to its minimum), ms
+                dim_key = dim_time_option_key(int(channel["id"]))
+                dim_current = self.config_entry.options.get(dim_key, DIMMER_FULL_TRAVEL_MS)
+                dim_fields[vol.Optional(dim_key, default=int(dim_current))] = vol.All(
+                    vol.Coerce(int), vol.Range(min=MIN_DIM_TIME_MS, max=MAX_DIM_TIME_MS)
+                )
+                continue
             if channel.get("device_type") != "cover":
                 continue
             for direction in ("up", "down"):
@@ -373,6 +405,8 @@ class ZeptrionAirOptionsFlowHandler(config_entries.OptionsFlow):
             travel_fields[vol.Optional(dead_key, default=int(dead_current))] = vol.All(
                 vol.Coerce(int), vol.Range(min=0, max=MAX_TILT_DEAD_TIME_MS)
             )
+        if dim_fields:
+            options_schema = options_schema.extend(dim_fields)
         if travel_fields:
             auto = bool(self.config_entry.options.get(CONF_AUTO_TRAVEL_TIMES, DEFAULT_AUTO_TRAVEL_TIMES))
             options_schema = options_schema.extend(

@@ -60,6 +60,10 @@
           "travel_down_ch3": "Kanal 3: Fahrzeit ab (s)",
           "travel_up_ch4": "Kanal 4: Fahrzeit auf (s)",
           "travel_down_ch4": "Kanal 4: Fahrzeit ab (s)",
+          "dim_time_ch1": "Kanal 1: Dimmzeit (ms)",
+          "dim_time_ch2": "Kanal 2: Dimmzeit (ms)",
+          "dim_time_ch3": "Kanal 3: Dimmzeit (ms)",
+          "dim_time_ch4": "Kanal 4: Dimmzeit (ms)",
           "auto_travel_times": "Fahrzeiten der Storen von der zApp übernehmen",
           "blind_type_ch1": "Kanal 1: Art",
           "blind_type_ch2": "Kanal 2: Art",
@@ -84,11 +88,15 @@
           "travel_down_ch3": "Volle Fahrzeit der Store; 0 = unbekannt (keine Position). Wird aus vollen Fahrten automatisch übernommen oder mit dem Knopf «Calibrate» eingemessen.",
           "travel_up_ch4": "Volle Fahrzeit der Store; 0 = unbekannt (keine Position). Wird aus vollen Fahrten automatisch übernommen oder mit dem Knopf «Calibrate» eingemessen.",
           "travel_down_ch4": "Volle Fahrzeit der Store; 0 = unbekannt (keine Position). Wird aus vollen Fahrten automatisch übernommen oder mit dem Knopf «Calibrate» eingemessen.",
+          "dim_time_ch1": "Zeit, die dieser Dimmer bei gedrückter Taste von 100 % bis zum Minimum braucht (Standard 5500 ms); bestimmt das Setzen der Helligkeit. Mit der Stoppuhr messen.",
+          "dim_time_ch2": "Zeit, die dieser Dimmer bei gedrückter Taste von 100 % bis zum Minimum braucht (Standard 5500 ms); bestimmt das Setzen der Helligkeit. Mit der Stoppuhr messen.",
+          "dim_time_ch3": "Zeit, die dieser Dimmer bei gedrückter Taste von 100 % bis zum Minimum braucht (Standard 5500 ms); bestimmt das Setzen der Helligkeit. Mit der Stoppuhr messen.",
+          "dim_time_ch4": "Zeit, die dieser Dimmer bei gedrückter Taste von 100 % bis zum Minimum braucht (Standard 5500 ms); bestimmt das Setzen der Helligkeit. Mit der Stoppuhr messen.",
           "auto_travel_times": "Die zApp schaltet eine Store ab, wenn sie am Endanschlag ankommt. Eine ungestoppte Fahrt von einem Ende zum anderen dauert deshalb genau die Fahrzeit; sie wird automatisch übernommen.",
-          "blind_type_ch1": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
-          "blind_type_ch2": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
-          "blind_type_ch3": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
-          "blind_type_ch4": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
+          "blind_type_ch1": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Markise: als Markise gezeichnet, keine Lamellen-Aktionen. Automatisch: Markise, wenn der Kanal im zApp als Markise eingerichtet ist, Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
+          "blind_type_ch2": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Markise: als Markise gezeichnet, keine Lamellen-Aktionen. Automatisch: Markise, wenn der Kanal im zApp als Markise eingerichtet ist, Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
+          "blind_type_ch3": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Markise: als Markise gezeichnet, keine Lamellen-Aktionen. Automatisch: Markise, wenn der Kanal im zApp als Markise eingerichtet ist, Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
+          "blind_type_ch4": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Markise: als Markise gezeichnet, keine Lamellen-Aktionen. Automatisch: Markise, wenn der Kanal im zApp als Markise eingerichtet ist, Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
           "tilt_time_ch1": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
           "tilt_time_ch2": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
           "tilt_time_ch3": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
@@ -467,7 +475,8 @@
       "options": {
         "auto": "Automatisch",
         "venetian": "Lamellenstore (Lamellen kippen)",
-        "roller": "Rollladen (ohne Lamellen)"
+        "roller": "Rollladen (ohne Lamellen)",
+        "awning": "Markise (ohne Lamellen)"
       }
     }
   }

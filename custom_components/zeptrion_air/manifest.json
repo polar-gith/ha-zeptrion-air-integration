@@ -20,6 +20,9 @@
   "dhcp": [
     {
       "hostname": "zapp-*"
+    },
+    {
+      "registered_devices": true
     }
   ],
   "documentation": "https://github.com/polar-gith/ha-zeptrion-air-integration",

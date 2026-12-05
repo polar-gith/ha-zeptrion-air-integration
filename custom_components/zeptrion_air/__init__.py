@@ -318,6 +318,16 @@ async def async_setup_entry(
     # only uses it when a device is created, so existing areas are never changed.
     hub_area = suggested_area_for_hub(identified_channels)
     registry: device_registry.DeviceRegistry = device_registry.async_get(hass)
+    # The MAC address lets DHCP find the zApp again under another host name
+    # (manifest: registered_devices), which keeps its IP address up to date.
+    try:
+        if mac := await api_client.async_get_mac():
+            hub_device_info["connections"] = {
+                *hub_device_info["connections"],
+                (device_registry.CONNECTION_NETWORK_MAC, mac),
+            }
+    except ZeptrionAirApiClientError as err:
+        LOGGER.debug("MAC address of %s not readable: %s", hostname, err)
     hub_device = registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         **hub_device_info,

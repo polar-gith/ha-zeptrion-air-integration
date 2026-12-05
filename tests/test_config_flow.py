@@ -373,3 +373,28 @@ async def test_reconfigure_errors(hass: HomeAssistant, side_effect, answer) -> N
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOSTNAME: "192.0.2.41"})
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "unknown"}
+
+
+async def test_dhcp_finds_configured_zapp_by_mac(hass: HomeAssistant) -> None:
+    """A known zApp under another host name (registered_devices): its IP address follows."""
+    from homeassistant.helpers import device_registry as dr
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id="12345679",
+        data={CONF_HOSTNAME: "zapp-12345679.local", CONF_IP_ADDRESS: "192.0.2.40"},
+    )
+    entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "12345679")},
+        connections={(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:01")},
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_DHCP},
+        data=DhcpServiceInfo(ip="192.0.2.51", hostname="esp-renamed", macaddress="aabbccddee01"),
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.data[CONF_IP_ADDRESS] == "192.0.2.51"
+    assert entry.data[CONF_HOSTNAME] == "zapp-12345679.local"

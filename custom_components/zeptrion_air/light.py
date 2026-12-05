@@ -34,6 +34,9 @@ from .services import async_write_name_to_zapp as _write_name
 from .const import (
     DIMMER_FULL_TRAVEL_MS,
     DOMAIN,
+    MAX_DIM_TIME_MS,
+    MIN_DIM_TIME_MS,
+    dim_time_option_key,
     SERVICE_LIGHT_RECALL_SCENE,
     SERVICE_LIGHT_STORE_SCENE,
     SIGNAL_AVAILABILITY,
@@ -148,6 +151,7 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
         self.config_entry = config_entry
         self._channel_id = channel_id
         self._is_dimmer = is_dimmer
+        self._dim_time_ms = self._dim_time_option()
 
         self._attr_device_info = cast(DeviceInfo, device_info_for_light_entity)
         # The entity takes the name of its channel device (has_entity_name, name None).
@@ -256,6 +260,14 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
         """Name as shown in Home Assistant (follows renames in the UI)."""
         state = self.hass.states.get(self.entity_id) if self.hass and self.entity_id else None
         return state.name if state is not None else self._channel_name
+
+    def _dim_time_option(self) -> int:
+        """Time the dimmer takes from 100 % to its minimum, in ms (option per dimmer)."""
+        value = self.config_entry.options.get(dim_time_option_key(self._channel_id), DIMMER_FULL_TRAVEL_MS)
+        try:
+            return max(MIN_DIM_TIME_MS, min(MAX_DIM_TIME_MS, int(value)))
+        except (TypeError, ValueError):
+            return DIMMER_FULL_TRAVEL_MS
 
     def _schedule_refresh(self, delay: float) -> None:
         """Schedule a delayed refresh from scan endpoint."""
@@ -373,7 +385,7 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
             )
         except (ZeptrionAirApiClientCommunicationError, ZeptrionAirApiClientError) as e:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="light_recall_scene_failed", translation_placeholders={"entity": self._display_name, "scene": str(scene), "error": str(e)}) from e
-        self._schedule_refresh(0.35 + (DIMMER_FULL_TRAVEL_MS / 1000 if self._is_dimmer else 0))
+        self._schedule_refresh(0.35 + (self._dim_time_ms / 1000 if self._is_dimmer else 0))
 
     async def async_handle_websocket_message(self, event: Event) -> None:
         """Handle websocket events for this light."""
@@ -422,11 +434,11 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
                 self._last_nonzero_brightness = brightness
                 self.async_write_ha_state()
 
-                await client.async_channel_set_brightness(self._channel_id, brightness)
+                await client.async_channel_set_brightness(self._channel_id, brightness, self._dim_time_ms)
 
                 # Refresh only ON/OFF state afterwards (not brightness)
                 refresh_delay = 0.35 + (
-                    (255 - brightness) / 255 * (DIMMER_FULL_TRAVEL_MS / 1000)
+                    (255 - brightness) / 255 * (self._dim_time_ms / 1000)
                 )
                 self._schedule_refresh(refresh_delay)
             else:

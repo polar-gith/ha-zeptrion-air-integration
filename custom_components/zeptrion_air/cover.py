@@ -57,7 +57,9 @@ from .const import (
     CONF_AUTO_TRAVEL_TIMES,
     DEFAULT_AUTO_TRAVEL_TIMES,
     BLIND_TYPE_AUTO,
+    BLIND_TYPE_AWNING,
     BLIND_TYPE_ROLLER,
+    CHANNEL_CATEGORY_AWNING,
     BLIND_TYPE_VENETIAN,
     DEFAULT_TILT_DEAD_TIME_MS,
     blind_type_option_key,
@@ -181,6 +183,7 @@ async def async_setup_entry(
                     device_info_for_blind_entity=blind_device_info,
                     channel_id=channel_id,
                     hub_serial=hub_serial_for_blinds,
+                    category=channel_cat,
                     entity_base_slug=entity_base_slug
                 )
             )
@@ -246,10 +249,12 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         channel_id: int,
         hub_serial: str,
         entity_base_slug: str,
+        category: int | None = None,
     ) -> None:
         """Initialize the Zeptrion Air blind."""
         self.config_entry: ConfigEntry = config_entry
         self._channel_id: int = channel_id
+        self._category = category  # 6: set up as awning in the zApp
 
         self._attr_device_info = cast(DeviceInfo, device_info_for_blind_entity)
 
@@ -290,20 +295,30 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         self._attr_device_class = self._device_class()
 
     def _blind_type(self) -> str:
-        """venetian, roller, or auto (venetian with a slat tilt time, otherwise as before)."""
+        """venetian, roller, awning, or auto.
+
+        auto: awning for a channel set up as awning in the zApp, venetian blind
+        with a slat tilt time, otherwise as before (shutter with slat steps).
+        """
         value = self.config_entry.options.get(blind_type_option_key(self._channel_id), BLIND_TYPE_AUTO)
-        return value if value in (BLIND_TYPE_VENETIAN, BLIND_TYPE_ROLLER) else BLIND_TYPE_AUTO
+        if value in (BLIND_TYPE_VENETIAN, BLIND_TYPE_ROLLER, BLIND_TYPE_AWNING):
+            return str(value)
+        if self._category == CHANNEL_CATEGORY_AWNING:
+            return BLIND_TYPE_AWNING
+        return BLIND_TYPE_AUTO
 
     def _device_class(self) -> CoverDeviceClass:
         # blind: slats that tilt (drawn as a venetian blind); shutter: roller shutter
         blind_type = self._blind_type()
+        if blind_type == BLIND_TYPE_AWNING:
+            return CoverDeviceClass.AWNING
         if blind_type == BLIND_TYPE_VENETIAN or (blind_type == BLIND_TYPE_AUTO and self._motion.tilt_time):
             return CoverDeviceClass.BLIND
         return CoverDeviceClass.SHUTTER
 
     def _features(self) -> CoverEntityFeature:
         features = CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE | CoverEntityFeature.STOP
-        if self._blind_type() == BLIND_TYPE_ROLLER:
+        if self._blind_type() in (BLIND_TYPE_ROLLER, BLIND_TYPE_AWNING):
             # no slats: no tilt actions, no slat position
             if self._travel.complete:
                 features |= CoverEntityFeature.SET_POSITION
@@ -316,7 +331,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         return features
 
     def _tilt_time_option(self) -> float | None:
-        if self._blind_type() == BLIND_TYPE_ROLLER:
+        if self._blind_type() in (BLIND_TYPE_ROLLER, BLIND_TYPE_AWNING):
             return None  # no slats
         return _positive(self.config_entry.options.get(tilt_option_key(self._channel_id)))
 

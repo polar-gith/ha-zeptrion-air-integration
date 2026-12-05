@@ -60,6 +60,10 @@
           "travel_down_ch3": "Channel 3: travel time down (s)",
           "travel_up_ch4": "Channel 4: travel time up (s)",
           "travel_down_ch4": "Channel 4: travel time down (s)",
+          "dim_time_ch1": "Channel 1: dim time (ms)",
+          "dim_time_ch2": "Channel 2: dim time (ms)",
+          "dim_time_ch3": "Channel 3: dim time (ms)",
+          "dim_time_ch4": "Channel 4: dim time (ms)",
           "auto_travel_times": "Take over blind travel times from the zApp",
           "blind_type_ch1": "Channel 1: type",
           "blind_type_ch2": "Channel 2: type",
@@ -84,11 +88,15 @@
           "travel_down_ch3": "Full travel time of the blind; 0 = unknown (no position). Learned automatically from full runs, or with the Calibrate button.",
           "travel_up_ch4": "Full travel time of the blind; 0 = unknown (no position). Learned automatically from full runs, or with the Calibrate button.",
           "travel_down_ch4": "Full travel time of the blind; 0 = unknown (no position). Learned automatically from full runs, or with the Calibrate button.",
+          "dim_time_ch1": "Time this dimmer takes from 100 % to its minimum with the key held down (default 5500 ms); sets the brightness timing. Measure with a stopwatch.",
+          "dim_time_ch2": "Time this dimmer takes from 100 % to its minimum with the key held down (default 5500 ms); sets the brightness timing. Measure with a stopwatch.",
+          "dim_time_ch3": "Time this dimmer takes from 100 % to its minimum with the key held down (default 5500 ms); sets the brightness timing. Measure with a stopwatch.",
+          "dim_time_ch4": "Time this dimmer takes from 100 % to its minimum with the key held down (default 5500 ms); sets the brightness timing. Measure with a stopwatch.",
           "auto_travel_times": "The zApp switches a blind off when it reaches its end stop. A full run from one end to the other that nobody stopped therefore lasted exactly the travel time; it is taken over automatically.",
-          "blind_type_ch1": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
-          "blind_type_ch2": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
-          "blind_type_ch3": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
-          "blind_type_ch4": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
+          "blind_type_ch1": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Awning: drawn as an awning, no slat actions. Automatic: awning for a channel set up as awning in the zApp, venetian blind if a slat tilt time is set, otherwise as before.",
+          "blind_type_ch2": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Awning: drawn as an awning, no slat actions. Automatic: awning for a channel set up as awning in the zApp, venetian blind if a slat tilt time is set, otherwise as before.",
+          "blind_type_ch3": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Awning: drawn as an awning, no slat actions. Automatic: awning for a channel set up as awning in the zApp, venetian blind if a slat tilt time is set, otherwise as before.",
+          "blind_type_ch4": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Awning: drawn as an awning, no slat actions. Automatic: awning for a channel set up as awning in the zApp, venetian blind if a slat tilt time is set, otherwise as before.",
           "tilt_time_ch1": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
           "tilt_time_ch2": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
           "tilt_time_ch3": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
@@ -467,7 +475,8 @@
       "options": {
         "auto": "Automatic",
         "venetian": "Venetian blind (slats that tilt)",
-        "roller": "Roller shutter (no slats)"
+        "roller": "Roller shutter (no slats)",
+        "awning": "Awning (no slats)"
       }
     }
   }

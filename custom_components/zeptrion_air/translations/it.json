@@ -60,6 +60,10 @@
           "travel_down_ch3": "Canale 3: tempo di discesa (s)",
           "travel_up_ch4": "Canale 4: tempo di salita (s)",
           "travel_down_ch4": "Canale 4: tempo di discesa (s)",
+          "dim_time_ch1": "Canale 1: tempo di regolazione (ms)",
+          "dim_time_ch2": "Canale 2: tempo di regolazione (ms)",
+          "dim_time_ch3": "Canale 3: tempo di regolazione (ms)",
+          "dim_time_ch4": "Canale 4: tempo di regolazione (ms)",
           "auto_travel_times": "Acquisire i tempi di corsa delle tende dallo zApp",
           "blind_type_ch1": "Canale 1: tipo",
           "blind_type_ch2": "Canale 2: tipo",
@@ -84,11 +88,15 @@
           "travel_down_ch3": "Tempo di corsa completo della tenda; 0 = sconosciuto (nessuna posizione). Acquisito automaticamente dalle corse complete o misurato con il pulsante «Calibrate».",
           "travel_up_ch4": "Tempo di corsa completo della tenda; 0 = sconosciuto (nessuna posizione). Acquisito automaticamente dalle corse complete o misurato con il pulsante «Calibrate».",
           "travel_down_ch4": "Tempo di corsa completo della tenda; 0 = sconosciuto (nessuna posizione). Acquisito automaticamente dalle corse complete o misurato con il pulsante «Calibrate».",
+          "dim_time_ch1": "Tempo che questo dimmer impiega da 100 % al minimo tenendo premuto il tasto (predefinito 5500 ms); regola la luminosità. Misurare con un cronometro.",
+          "dim_time_ch2": "Tempo che questo dimmer impiega da 100 % al minimo tenendo premuto il tasto (predefinito 5500 ms); regola la luminosità. Misurare con un cronometro.",
+          "dim_time_ch3": "Tempo che questo dimmer impiega da 100 % al minimo tenendo premuto il tasto (predefinito 5500 ms); regola la luminosità. Misurare con un cronometro.",
+          "dim_time_ch4": "Tempo che questo dimmer impiega da 100 % al minimo tenendo premuto il tasto (predefinito 5500 ms); regola la luminosità. Misurare con un cronometro.",
           "auto_travel_times": "Lo zApp spegne una tenda quando raggiunge il finecorsa. Una corsa completa da un finecorsa all'altro non interrotta da nessuno è quindi durata esattamente il tempo di corsa; viene acquisito automaticamente.",
-          "blind_type_ch1": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Automatico: veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
-          "blind_type_ch2": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Automatico: veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
-          "blind_type_ch3": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Automatico: veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
-          "blind_type_ch4": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Automatico: veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
+          "blind_type_ch1": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Tenda da sole: disegnata come tenda da sole, senza azioni delle lamelle. Automatico: tenda da sole se il canale è configurato come tenda da sole nello zApp, veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
+          "blind_type_ch2": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Tenda da sole: disegnata come tenda da sole, senza azioni delle lamelle. Automatico: tenda da sole se il canale è configurato come tenda da sole nello zApp, veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
+          "blind_type_ch3": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Tenda da sole: disegnata come tenda da sole, senza azioni delle lamelle. Automatico: tenda da sole se il canale è configurato come tenda da sole nello zApp, veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
+          "blind_type_ch4": "Veneziana: lamelle orientabili (disegnata come veneziana, azioni delle lamelle). Tapparella: senza lamelle, senza azioni delle lamelle. Tenda da sole: disegnata come tenda da sole, senza azioni delle lamelle. Automatico: tenda da sole se il canale è configurato come tenda da sole nello zApp, veneziana se è impostato un tempo di orientamento, altrimenti come prima.",
           "tilt_time_ch1": "Tempo in cui le lamelle ruotano completamente a un cambio di direzione (in apertura compreso il tempo morto) prima che cambi l'altezza; 0 = nessuna lamella (ignorato).",
           "tilt_time_ch2": "Tempo in cui le lamelle ruotano completamente a un cambio di direzione (in apertura compreso il tempo morto) prima che cambi l'altezza; 0 = nessuna lamella (ignorato).",
           "tilt_time_ch3": "Tempo in cui le lamelle ruotano completamente a un cambio di direzione (in apertura compreso il tempo morto) prima che cambi l'altezza; 0 = nessuna lamella (ignorato).",
@@ -467,7 +475,8 @@
       "options": {
         "auto": "Automatico",
         "venetian": "Veneziana (lamelle orientabili)",
-        "roller": "Tapparella (senza lamelle)"
+        "roller": "Tapparella (senza lamelle)",
+        "awning": "Tenda da sole (senza lamelle)"
       }
     }
   }

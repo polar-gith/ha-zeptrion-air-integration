@@ -33,6 +33,7 @@ class FakeZapp:
     http_down: bool = False
     rssi_status: int = 200  # e.g. 500 as seen once on a 3340-4-B
     rssi_dbm: int = -64
+    mac: str | None = "02:00:00:00:00:01"  # None: /zrap/net/mac answers 404
     smartbutton_prefix: str = "/zapi/smartbt"
 
     def __post_init__(self) -> None:
@@ -96,6 +97,10 @@ class FakeZapp:
                 "<sw>01.08.28 (Jun  1 2018 09:13:39)</sw></id>"
             )
             return web.Response(text=body, content_type=xml)
+        if path == "/zrap/net/mac":
+            if self.mac is None:
+                raise web.HTTPNotFound()
+            return web.Response(text=f"<mac>{self.mac}</mac>", content_type=xml)
         if path == "/zrap/rssi":
             if self.rssi_status != 200:
                 raise web.HTTPInternalServerError()

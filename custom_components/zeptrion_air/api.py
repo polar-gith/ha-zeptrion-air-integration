@@ -14,6 +14,7 @@ Request rules, following the zApp protocol notes of diaznet/zeptrionair-api
 from __future__ import annotations
 
 import asyncio
+import re
 import ipaddress
 import json
 import logging
@@ -411,6 +412,19 @@ class ZeptrionAirApiClient:
         """Get the device identification from the API."""
         return await self._api_xml_wrapper(method="get", path="/zrap/id")
 
+    async def async_get_mac(self) -> str | None:
+        """Read the MAC address (``/zrap/net/mac``), lower case; None if it cannot be parsed.
+
+        Never read ``/zrap/net`` as a whole: in access point mode it holds the
+        Wi-Fi password.
+        """
+        response_data = await self._api_xml_wrapper(method="get", path="/zrap/net/mac")
+        mac = str(response_data.get("mac") or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", mac):
+            _LOGGER.debug("Unexpected MAC answer from %s: %s", self._hostname, response_data)
+            return None
+        return mac
+
     async def async_get_rssi(self) -> int | None:
         """Read the Wi-Fi signal in dBm.
 
@@ -578,7 +592,9 @@ class ZeptrionAirApiClient:
             data={"cmd": f"dim_down_{time_ms}"},
         )
 
-    async def async_channel_set_brightness(self, channel: int, brightness_0_255: int) -> dict[str, Any]:
+    async def async_channel_set_brightness(
+        self, channel: int, brightness_0_255: int, full_travel_ms: int = DIMMER_FULL_TRAVEL_MS
+    ) -> dict[str, Any]:
         """Set brightness using a calibrated press-and-hold strategy."""
         brightness_0_255 = max(0, min(255, int(brightness_0_255)))
 
@@ -588,7 +604,6 @@ class ZeptrionAirApiClient:
         if brightness_0_255 == 255:
             return await self.async_channel_on(channel)
 
-        full_travel_ms = DIMMER_FULL_TRAVEL_MS
         dim_down_ms = round((255 - brightness_0_255) / 255 * full_travel_ms)
         dim_down_ms = max(100, min(full_travel_ms, dim_down_ms))
 

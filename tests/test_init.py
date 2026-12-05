@@ -534,3 +534,27 @@ async def test_key_button_events_of_older_button_face(hass: HomeAssistant, fake_
     assert hass.states.get(key4) is not None
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_mac_address_on_hub_device(hass: HomeAssistant, fake_zapp) -> None:
+    """The MAC address is stored with the zApp (DHCP finds it again); without it setup works too."""
+    from homeassistant.helpers import device_registry as dr
+
+    device, host = fake_zapp
+    entry = await _setup(hass, host, device.serial)
+    hub = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, device.serial), entry.entry_id)
+    assert (dr.CONNECTION_NETWORK_MAC, "02:00:00:00:00:01") in hub.connections
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_no_mac_address(hass: HomeAssistant, fake_zapp) -> None:
+    from homeassistant.helpers import device_registry as dr
+
+    device, host = fake_zapp
+    device.mac = None
+    entry = await _setup(hass, host, device.serial)
+    hub = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, device.serial), entry.entry_id)
+    assert not any(kind == dr.CONNECTION_NETWORK_MAC for kind, _ in hub.connections)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

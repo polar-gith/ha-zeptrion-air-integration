@@ -1032,6 +1032,7 @@ async def test_smartbutton_remembered_without_programming(hass: HomeAssistant, f
         ({"tilt_time_ch1": 1.2}, "blind", True),  # auto with slat time: venetian blind
         ({"blind_type_ch1": "venetian"}, "blind", True),
         ({"blind_type_ch1": "roller", "tilt_time_ch1": 1.2}, "shutter", False),
+        ({"blind_type_ch1": "awning", "tilt_time_ch1": 1.2}, "awning", False),
     ],
 )
 async def test_blind_type(hass: HomeAssistant, fake_zapp, clock, options, device_class, tilt) -> None:
@@ -1050,5 +1051,20 @@ async def test_blind_type(hass: HomeAssistant, fake_zapp, clock, options, device
     assert bool(features & CoverEntityFeature.OPEN_TILT) is tilt
     assert bool(features & CoverEntityFeature.SET_POSITION)
     assert ("current_tilt_position" in state.attributes) is (tilt and "tilt_time_ch1" in options)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_awning_channel_is_an_awning(hass: HomeAssistant, fake_zapp, clock) -> None:
+    """A channel set up as awning in the zApp (category 6) is an awning without slats."""
+    from homeassistant.components.cover import CoverEntityFeature
+
+    device, host = fake_zapp
+    device.channels[1]["cat"] = "6"
+    entry = await _setup(hass, device, host, {"travel_up_ch1": 31.5, "travel_down_ch1": 31.0, "tilt_time_ch1": 1.2})
+    cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
+    state = hass.states.get(cover)
+    assert state.attributes["device_class"] == "awning"
+    assert not CoverEntityFeature(state.attributes["supported_features"]) & CoverEntityFeature.OPEN_TILT
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
