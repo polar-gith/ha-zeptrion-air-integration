@@ -4,6 +4,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 
 ## Unreleased
 
+- Wall keys: one event entity per key (*Key 1* … *Key 8*, device class `button`) with the standard button event types of Home Assistant (`press_start`, `press_end`, `long_press_start`, `long_press_end`, `single_press`, `multi_press` with `press_count`). The triggers *Button pressed* (also double to quadruple press), *Button held* and *Button hold ended* of Home Assistant 2026.12 now work with the wall keys and Smartbuttons. The entity *Wall keys* stays as it is.
 - New action *Remember Smartbutton* (`remember_smartbutton`): enters what a Smartbutton already sends (e.g. programmed with the zeptrion app) without programming it; nothing blinks. Its presses are then followed like those of a Smartbutton programmed from Home Assistant.
 - Blinds: new option *Type* per channel: *Venetian blind* (slats that tilt; device class `blind`, drawn as a venetian blind in the new cover dialog of Home Assistant 2026.12), *Roller shutter* (no slats: no slat actions, no slat position; device class `shutter`) or *Automatic* (default): venetian blind if a slat tilt time is set, otherwise as before. **Note:** blinds with a slat tilt time change from device class `shutter` to `blind`; automations, templates or dashboards that filter on the device class (e.g. shutter triggers) need `blind` now.
 - Old blinds card: venetian blinds show a blinds icon; roller shutters show no slat buttons.

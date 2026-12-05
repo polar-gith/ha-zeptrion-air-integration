@@ -143,6 +143,24 @@
             }
           }
         }
+      },
+      "key": {
+        "name": "Tasto {key}",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press_start": "Inizio pressione",
+              "press_end": "Fine pressione",
+              "long_press_start": "Inizio pressione lunga",
+              "long_press_end": "Fine pressione lunga",
+              "single_press": "Pressione singola",
+              "multi_press": "Pressione multipla"
+            }
+          },
+          "press_count": {
+            "name": "Numero di pressioni"
+          }
+        }
       }
     },
     "sensor": {

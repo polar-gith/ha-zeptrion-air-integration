@@ -143,6 +143,24 @@
             }
           }
         }
+      },
+      "key": {
+        "name": "Touche {key}",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press_start": "Début d'appui",
+              "press_end": "Fin d'appui",
+              "long_press_start": "Début d'appui long",
+              "long_press_end": "Fin d'appui long",
+              "single_press": "Appui simple",
+              "multi_press": "Appuis multiples"
+            }
+          },
+          "press_count": {
+            "name": "Nombre d'appuis"
+          }
+        }
       }
     },
     "sensor": {

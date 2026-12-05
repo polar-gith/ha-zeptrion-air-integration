@@ -416,3 +416,121 @@ async def test_setup_ignores_an_ip_address_now_used_by_another_zapp(
     finally:
         await other.drop_websockets()
         await server.close()
+
+
+async def test_key_button_events(hass: HomeAssistant, fake_zapp, monkeypatch) -> None:
+    """One entity per key with the standard button event types: press, multi press, hold."""
+    from homeassistant.core import Event, callback
+
+    from custom_components.zeptrion_air import event as event_platform
+
+    monkeypatch.setattr(event_platform, "LONG_PRESS_S", 0.25)
+    monkeypatch.setattr(event_platform, "MULTI_PRESS_S", 0.15)
+    device, host = fake_zapp
+    entry = await _setup(hass, host, device.serial)
+    runtime = entry.runtime_data
+    await _wait_for(lambda: runtime.websocket_listener and runtime.websocket_listener.connected)
+
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("event", DOMAIN, f"zapp_{device.serial}_key_1") is None  # unused
+    key5 = _entity_id(hass, f"zapp_{device.serial}_key_5", "event")
+    state = hass.states.get(key5)
+    assert state.attributes["device_class"] == "button"
+    assert set(state.attributes["event_types"]) == {
+        "press_start", "press_end", "long_press_start", "long_press_end", "single_press", "multi_press"
+    }
+    assert state.attributes["function"] == "channel"  # what the key does
+
+    seen: list[tuple[str, int | None]] = []
+
+    @callback
+    def _record(event: Event) -> None:
+        new = event.data["new_state"]
+        if event.data["entity_id"] == key5 and new is not None and new.attributes.get("event_type"):
+            seen.append((new.attributes["event_type"], new.attributes.get("press_count")))
+
+    unsub = hass.bus.async_listen("state_changed", _record)
+
+    # short press: down, up, then single press once no further press follows
+    await device.press(5, release_after=0.02)
+    await _wait_for(lambda: ("single_press", None) in seen)
+    assert seen == [("press_start", None), ("press_end", None), ("single_press", None)]
+
+    # double press: counted
+    seen.clear()
+    await device.press(5, release_after=0.02)
+    await device.press(5, release_after=0.02)
+    await _wait_for(lambda: any(t == "multi_press" for t, _ in seen))
+    assert seen[-1] == ("multi_press", 2)
+    assert ("single_press", None) not in seen
+
+    # hold: long press start while held, end on release, no single press
+    seen.clear()
+    await device.press(5, release_after=0.4)
+    await _wait_for(lambda: ("long_press_end", None) in seen)
+    await asyncio.sleep(0.25)
+    assert seen == [("press_start", None), ("long_press_start", None), ("long_press_end", None)]
+
+    # another key does not touch this entity
+    seen.clear()
+    await device.press(3, release_after=0.02)
+    await asyncio.sleep(0.3)
+    assert seen == []
+    unsub()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_button_gestures_missed_reports(hass: HomeAssistant, monkeypatch) -> None:
+    """A lost release or a lost press does not get the counting stuck."""
+    from custom_components.zeptrion_air import event as event_platform
+    from custom_components.zeptrion_air.event import ButtonGestures
+
+    monkeypatch.setattr(event_platform, "LONG_PRESS_S", 0.2)
+    monkeypatch.setattr(event_platform, "MULTI_PRESS_S", 0.1)
+    fired: list[tuple[str, dict]] = []
+    gestures = ButtonGestures(hass, lambda event_type, data: fired.append((event_type, data)))
+
+    gestures.press()
+    gestures.press()  # release of the first press lost: start over
+    gestures.release()
+    await asyncio.sleep(0.2)
+    assert [t for t, _ in fired] == ["press_start", "press_start", "press_end", "single_press"]
+
+    fired.clear()
+    gestures.release()  # press lost: still a short press
+    await asyncio.sleep(0.2)
+    assert [t for t, _ in fired] == ["press_end", "single_press"]
+
+    fired.clear()
+    gestures.press()
+    gestures.cancel()  # entity removed: no timers left
+    await asyncio.sleep(0.3)
+    assert [t for t, _ in fired] == ["press_start"]
+
+
+async def test_key_button_events_of_older_button_face(hass: HomeAssistant, fake_zapp) -> None:
+    """Keys learnt from the first press get their button entities too, with that press."""
+    device, host = fake_zapp
+    device.btfu = None
+    entry = await _setup(hass, host, device.serial)
+    runtime = entry.runtime_data
+    await _wait_for(lambda: runtime.websocket_listener and runtime.websocket_listener.connected)
+    registry = er.async_get(hass)
+
+    await device.press(4)
+    await _wait_for(lambda: registry.async_get_entity_id("event", DOMAIN, f"zapp_{device.serial}_key_4") is not None)
+    key4 = registry.async_get_entity_id("event", DOMAIN, f"zapp_{device.serial}_key_4")
+    await _wait_for(
+        lambda: hass.states.get(key4) is not None
+        and hass.states.get(key4).attributes.get("event_type") in ("press_end", "single_press")
+    )
+    assert registry.async_get_entity_id("event", DOMAIN, f"zapp_{device.serial}_key_9") is not None
+
+    # after a reload the key entities are there before any press
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(key4) is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

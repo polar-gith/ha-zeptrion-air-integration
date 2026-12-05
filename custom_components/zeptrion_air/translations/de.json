@@ -143,6 +143,24 @@
             }
           }
         }
+      },
+      "key": {
+        "name": "Taste {key}",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press_start": "Drücken beginnt",
+              "press_end": "Drücken endet",
+              "long_press_start": "Langes Drücken beginnt",
+              "long_press_end": "Langes Drücken endet",
+              "single_press": "Einfacher Druck",
+              "multi_press": "Mehrfacher Druck"
+            }
+          },
+          "press_count": {
+            "name": "Anzahl Drücke"
+          }
+        }
       }
     },
     "sensor": {

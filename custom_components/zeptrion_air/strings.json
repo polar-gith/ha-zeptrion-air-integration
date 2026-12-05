@@ -143,6 +143,24 @@
             }
           }
         }
+      },
+      "key": {
+        "name": "Key {key}",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press_start": "Press start",
+              "press_end": "Press end",
+              "long_press_start": "Long press start",
+              "long_press_end": "Long press end",
+              "single_press": "Single press",
+              "multi_press": "Multi-press"
+            }
+          },
+          "press_count": {
+            "name": "Press count"
+          }
+        }
       }
     },
     "sensor": {
