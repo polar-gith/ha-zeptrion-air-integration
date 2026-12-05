@@ -1023,3 +1023,32 @@ async def test_smartbutton_remembered_without_programming(hass: HomeAssistant, f
     await hass.services.async_call(DOMAIN, "remember_smartbutton", {"device_id": hub.id, "key": 3}, blocking=True)
     await hass.async_block_till_done()
     assert entry.data["smartbuttons"] == {}
+
+
+@pytest.mark.parametrize(
+    ("options", "device_class", "tilt"),
+    [
+        ({}, "shutter", True),  # auto without slat time: as before
+        ({"tilt_time_ch1": 1.2}, "blind", True),  # auto with slat time: venetian blind
+        ({"blind_type_ch1": "venetian"}, "blind", True),
+        ({"blind_type_ch1": "roller", "tilt_time_ch1": 1.2}, "shutter", False),
+    ],
+)
+async def test_blind_type(hass: HomeAssistant, fake_zapp, clock, options, device_class, tilt) -> None:
+    """The blind type sets the device class (drawing) and whether there are slat actions."""
+    from homeassistant.components.cover import CoverEntityFeature
+
+    device, host = fake_zapp
+    entry = await _setup(hass, device, host, {"travel_up_ch1": 31.5, "travel_down_ch1": 31.0, **options})
+    cover = _eid(hass, "cover", f"zapp_{device.serial}_ch1")
+    await _key(hass, device, clock, 1000.0, 5)
+    await _value(hass, device, clock, 1000.1, 100)
+    await _value(hass, device, clock, 1031.6, 0)  # top
+    state = hass.states.get(cover)
+    assert state.attributes["device_class"] == device_class
+    features = CoverEntityFeature(state.attributes["supported_features"])
+    assert bool(features & CoverEntityFeature.OPEN_TILT) is tilt
+    assert bool(features & CoverEntityFeature.SET_POSITION)
+    assert ("current_tilt_position" in state.attributes) is (tilt and "tilt_time_ch1" in options)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

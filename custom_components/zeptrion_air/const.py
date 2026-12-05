@@ -110,6 +110,20 @@ def tilt_option_key(channel: int) -> str:
     return f"tilt_time_ch{channel}"
 
 
+def blind_type_option_key(channel: int) -> str:
+    """Option key of a blind's type, e.g. ``blind_type_ch1``."""
+    return f"blind_type_ch{channel}"
+
+
+# auto: venetian blind if a slat tilt time is set, otherwise as before (shutter
+# with the open/close slat actions); venetian: slats that tilt (device class
+# blind); roller: roller shutter without slats (device class shutter, no tilt).
+BLIND_TYPE_AUTO = "auto"
+BLIND_TYPE_VENETIAN = "venetian"
+BLIND_TYPE_ROLLER = "roller"
+BLIND_TYPES = (BLIND_TYPE_AUTO, BLIND_TYPE_VENETIAN, BLIND_TYPE_ROLLER)
+
+
 def tilt_dead_option_key(channel: int) -> str:
     """Option key of a blind's slat dead time when opening, in ms, e.g. ``tilt_dead_time_ch1``."""
     return f"tilt_dead_time_ch{channel}"

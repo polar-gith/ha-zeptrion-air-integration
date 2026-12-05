@@ -11,6 +11,7 @@ import voluptuous as vol
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import callback 
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
 
 from .api import (
     ZeptrionAirApiClient,
@@ -30,7 +31,10 @@ from .const import (
     DEFAULT_AUTO_TRAVEL_TIMES,
     MIN_STEP_DURATION_MS,
     MAX_STEP_DURATION_MS,
+    BLIND_TYPE_AUTO,
+    BLIND_TYPES,
     DEFAULT_TILT_DEAD_TIME_MS,
+    blind_type_option_key,
     MAX_TILT_DEAD_TIME_MS,
     tilt_dead_option_key,
     tilt_option_key,
@@ -354,6 +358,15 @@ class ZeptrionAirOptionsFlowHandler(config_entries.OptionsFlow):
             tilt_current = self.config_entry.options.get(tilt_key, 0) or 0
             travel_fields[vol.Optional(tilt_key, default=float(tilt_current))] = vol.All(
                 vol.Coerce(float), vol.Range(min=0, max=10)
+            )
+            type_key = blind_type_option_key(int(channel["id"]))
+            type_current = self.config_entry.options.get(type_key, BLIND_TYPE_AUTO)
+            if type_current not in BLIND_TYPES:
+                type_current = BLIND_TYPE_AUTO
+            travel_fields[vol.Optional(type_key, default=type_current)] = SelectSelector(
+                SelectSelectorConfig(
+                    options=list(BLIND_TYPES), translation_key="blind_type", mode=SelectSelectorMode.DROPDOWN
+                )
             )
             dead_key = tilt_dead_option_key(int(channel["id"]))
             dead_current = self.config_entry.options.get(dead_key, DEFAULT_TILT_DEAD_TIME_MS)

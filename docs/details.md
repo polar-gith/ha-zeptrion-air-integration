@@ -30,6 +30,8 @@ Blinds of different height have different times; measure each one.
 
 Travel and slat tilt times depend on the blind and its slats, so they are set or learned per channel; values from another installation are only a starting point.
 
+**Type.** The option *Type* says what is mounted: a *venetian blind* (slats that tilt) or a *roller shutter* (no slats). It sets the device class, so the cover dialog of Home Assistant 2026.12 draws a venetian blind or a roller shutter, and a roller shutter gets no slat buttons. *Automatic* (default) treats a channel with a slat tilt time as venetian blind and leaves the others as before.
+
 **Slats.** With a slat tilt time (typically 1–2 s), the first part of a run after a change of direction turns the slats. The blind then reports a tilt position (100 = open) and supports *set tilt position*; the tilt buttons turn the slats one step (option *step duration*). Opening the slats from fully closed starts with a dead time in which nothing turns (option *slat dead time when opening*, default 350 ms): the slats then open between the dead time and the tilt time, e.g. between 0.35 s and 1.2 s. From partly open, and when turning down, there is no dead time. Measure both on one blind: step the slats up from fully closed in 100 ms steps and note when they start to move and when they are fully open.
 
 **Who started a run.** The attribute `started_by` (while the blind moves) and `last_run.started_by` say who started it: `home_assistant` (a command or action from Home Assistant), `wall_key` (a Smartfront key of this zApp), `smartbutton` (a Smartbutton programmed from Home Assistant, see *Smartbuttons*) or `other` (keys of an older button face, other Smartbuttons, another zApp or device). The run back of a recalled scene counts for whoever recalled it. `last_run.stopped_by_hand` is true only when a person ended the run (stop, key press or key release), not when the zApp ended a timed run or a scene. Automations can thus react to runs started at the wall only.
@@ -155,6 +157,7 @@ Requests and the WebSocket go to the zApp's last known IP address, so they need 
 | Blind step duration (ms) | 250 | single step of the step buttons / tilt buttons, 100–32000 |
 | Take over blind travel times from the zApp | on | see *Travel times* |
 | Channel n: travel time up / down (s) | 0 | 0 = unknown (no position) |
+| Channel n: type | Automatic | *Venetian blind* (device class `blind`, slat actions), *Roller shutter* (device class `shutter`, no slat actions or slat position), *Automatic*: venetian blind with a slat tilt time, otherwise shutter as before |
 | Channel n: slat tilt time (s) | 0 | 0 = no slats |
 | Channel n: slat dead time when opening (ms) | 350 | opening from fully closed: time before the slats start to turn |
 

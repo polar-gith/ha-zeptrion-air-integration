@@ -61,6 +61,10 @@
           "travel_up_ch4": "Kanal 4: Fahrzeit auf (s)",
           "travel_down_ch4": "Kanal 4: Fahrzeit ab (s)",
           "auto_travel_times": "Fahrzeiten der Storen von der zApp übernehmen",
+          "blind_type_ch1": "Kanal 1: Art",
+          "blind_type_ch2": "Kanal 2: Art",
+          "blind_type_ch3": "Kanal 3: Art",
+          "blind_type_ch4": "Kanal 4: Art",
           "tilt_time_ch1": "Kanal 1: Wendezeit Lamellen (s)",
           "tilt_time_ch2": "Kanal 2: Wendezeit Lamellen (s)",
           "tilt_time_ch3": "Kanal 3: Wendezeit Lamellen (s)",
@@ -81,6 +85,10 @@
           "travel_up_ch4": "Volle Fahrzeit der Store; 0 = unbekannt (keine Position). Wird aus vollen Fahrten automatisch übernommen oder mit dem Knopf «Calibrate» eingemessen.",
           "travel_down_ch4": "Volle Fahrzeit der Store; 0 = unbekannt (keine Position). Wird aus vollen Fahrten automatisch übernommen oder mit dem Knopf «Calibrate» eingemessen.",
           "auto_travel_times": "Die zApp schaltet eine Store ab, wenn sie am Endanschlag ankommt. Eine ungestoppte Fahrt von einem Ende zum anderen dauert deshalb genau die Fahrzeit; sie wird automatisch übernommen.",
+          "blind_type_ch1": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
+          "blind_type_ch2": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
+          "blind_type_ch3": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
+          "blind_type_ch4": "Lamellenstore: Lamellen, die kippen (als Lamellenstore gezeichnet, mit Lamellen-Aktionen). Rollladen: keine Lamellen, keine Lamellen-Aktionen. Automatisch: Lamellenstore, wenn eine Kippzeit gesetzt ist, sonst wie bisher.",
           "tilt_time_ch1": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
           "tilt_time_ch2": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
           "tilt_time_ch3": "Zeit, in der die Lamellen beim Richtungswechsel ganz drehen (beim Öffnen inklusive Totzeit), bevor sich die Höhe ändert; 0 = keine Lamellen (wird ignoriert).",
@@ -434,6 +442,15 @@
     },
     "write_name_failed": {
       "message": "{entity}: Schreiben des Namens fehlgeschlagen: {error}"
+    }
+  },
+  "selector": {
+    "blind_type": {
+      "options": {
+        "auto": "Automatisch",
+        "venetian": "Lamellenstore (Lamellen kippen)",
+        "roller": "Rollladen (ohne Lamellen)"
+      }
     }
   }
 }

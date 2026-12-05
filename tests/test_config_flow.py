@@ -338,16 +338,17 @@ async def test_options_flow_with_blind(hass: HomeAssistant, fake_zapp) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     fields = {str(key) for key in result["data_schema"].schema}
-    assert {"step_duration_ms", "auto_travel_times", "travel_up_ch1", "travel_down_ch1", "tilt_time_ch1"} <= fields
+    assert {"step_duration_ms", "auto_travel_times", "travel_up_ch1", "travel_down_ch1", "tilt_time_ch1", "blind_type_ch1"} <= fields
     assert "travel_up_ch2" not in fields  # channel 2 is a light
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {"step_duration_ms": 600, "auto_travel_times": False, "travel_up_ch1": 30.0,
-         "travel_down_ch1": 29.0, "tilt_time_ch1": 1.0},
+         "travel_down_ch1": 29.0, "tilt_time_ch1": 1.0, "blind_type_ch1": "venetian"},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["step_duration_ms"] == 600
+    assert entry.options["blind_type_ch1"] == "venetian"
     assert entry.options["travel_up_ch1"] == 30.0
     await hass.async_block_till_done()
     assert await hass.config_entries.async_unload(entry.entry_id)

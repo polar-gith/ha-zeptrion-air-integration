@@ -61,6 +61,10 @@
           "travel_up_ch4": "Channel 4: travel time up (s)",
           "travel_down_ch4": "Channel 4: travel time down (s)",
           "auto_travel_times": "Take over blind travel times from the zApp",
+          "blind_type_ch1": "Channel 1: type",
+          "blind_type_ch2": "Channel 2: type",
+          "blind_type_ch3": "Channel 3: type",
+          "blind_type_ch4": "Channel 4: type",
           "tilt_time_ch1": "Channel 1: slat tilt time (s)",
           "tilt_time_ch2": "Channel 2: slat tilt time (s)",
           "tilt_time_ch3": "Channel 3: slat tilt time (s)",
@@ -81,6 +85,10 @@
           "travel_up_ch4": "Full travel time of the blind; 0 = unknown (no position). Learned automatically from full runs, or with the Calibrate button.",
           "travel_down_ch4": "Full travel time of the blind; 0 = unknown (no position). Learned automatically from full runs, or with the Calibrate button.",
           "auto_travel_times": "The zApp switches a blind off when it reaches its end stop. A full run from one end to the other that nobody stopped therefore lasted exactly the travel time; it is taken over automatically.",
+          "blind_type_ch1": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
+          "blind_type_ch2": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
+          "blind_type_ch3": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
+          "blind_type_ch4": "Venetian blind: slats that tilt (drawn as a venetian blind, slat actions). Roller shutter: no slats, no slat actions. Automatic: venetian blind if a slat tilt time is set, otherwise as before.",
           "tilt_time_ch1": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
           "tilt_time_ch2": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
           "tilt_time_ch3": "Time the slats of a venetian blind take to turn fully on a change of direction (opening including the dead time) before the height changes; 0 = no slats (ignored).",
@@ -434,6 +442,15 @@
     },
     "write_name_failed": {
       "message": "{entity}: writing the name failed: {error}"
+    }
+  },
+  "selector": {
+    "blind_type": {
+      "options": {
+        "auto": "Automatic",
+        "venetian": "Venetian blind (slats that tilt)",
+        "roller": "Roller shutter (no slats)"
+      }
     }
   }
 }

@@ -5,6 +5,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 ## Unreleased
 
 - New action *Remember Smartbutton* (`remember_smartbutton`): enters what a Smartbutton already sends (e.g. programmed with the zeptrion app) without programming it; nothing blinks. Its presses are then followed like those of a Smartbutton programmed from Home Assistant.
+- Blinds: new option *Type* per channel: *Venetian blind* (slats that tilt; device class `blind`, drawn as a venetian blind in the new cover dialog of Home Assistant 2026.12), *Roller shutter* (no slats: no slat actions, no slat position; device class `shutter`) or *Automatic* (default): venetian blind if a slat tilt time is set, otherwise as before. **Note:** blinds with a slat tilt time change from device class `shutter` to `blind`; automations, templates or dashboards that filter on the device class (e.g. shutter triggers) need `blind` now.
 - Blinds: `last_run.stopped_by_hand` is only true when a person ended the run; timed runs and scenes ended by the zApp showed true.
 
 ## 2026.12.1 – 2026-12-05

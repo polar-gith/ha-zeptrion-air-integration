@@ -61,6 +61,10 @@
           "travel_up_ch4": "Canal 4 : temps de montée (s)",
           "travel_down_ch4": "Canal 4 : temps de descente (s)",
           "auto_travel_times": "Reprendre les temps de course du zApp",
+          "blind_type_ch1": "Canal 1 : type",
+          "blind_type_ch2": "Canal 2 : type",
+          "blind_type_ch3": "Canal 3 : type",
+          "blind_type_ch4": "Canal 4 : type",
           "tilt_time_ch1": "Canal 1 : temps d'orientation des lamelles (s)",
           "tilt_time_ch2": "Canal 2 : temps d'orientation des lamelles (s)",
           "tilt_time_ch3": "Canal 3 : temps d'orientation des lamelles (s)",
@@ -81,6 +85,10 @@
           "travel_up_ch4": "Temps de course complet du store ; 0 = inconnu (pas de position). Repris automatiquement des courses complètes ou mesuré avec le bouton « Calibrate ».",
           "travel_down_ch4": "Temps de course complet du store ; 0 = inconnu (pas de position). Repris automatiquement des courses complètes ou mesuré avec le bouton « Calibrate ».",
           "auto_travel_times": "Le zApp coupe un store lorsqu'il atteint sa butée. Une course complète d'une butée à l'autre que personne n'a arrêtée a donc duré exactement le temps de course ; il est repris automatiquement.",
+          "blind_type_ch1": "Store vénitien : lamelles orientables (dessiné comme store vénitien, actions des lamelles). Volet roulant : pas de lamelles, pas d'actions des lamelles. Automatique : store vénitien si un temps d'orientation est défini, sinon comme avant.",
+          "blind_type_ch2": "Store vénitien : lamelles orientables (dessiné comme store vénitien, actions des lamelles). Volet roulant : pas de lamelles, pas d'actions des lamelles. Automatique : store vénitien si un temps d'orientation est défini, sinon comme avant.",
+          "blind_type_ch3": "Store vénitien : lamelles orientables (dessiné comme store vénitien, actions des lamelles). Volet roulant : pas de lamelles, pas d'actions des lamelles. Automatique : store vénitien si un temps d'orientation est défini, sinon comme avant.",
+          "blind_type_ch4": "Store vénitien : lamelles orientables (dessiné comme store vénitien, actions des lamelles). Volet roulant : pas de lamelles, pas d'actions des lamelles. Automatique : store vénitien si un temps d'orientation est défini, sinon comme avant.",
           "tilt_time_ch1": "Temps que mettent les lamelles à tourner complètement lors d'un changement de direction (à l'ouverture, temps mort compris) avant que la hauteur change ; 0 = pas de lamelles (ignoré).",
           "tilt_time_ch2": "Temps que mettent les lamelles à tourner complètement lors d'un changement de direction (à l'ouverture, temps mort compris) avant que la hauteur change ; 0 = pas de lamelles (ignoré).",
           "tilt_time_ch3": "Temps que mettent les lamelles à tourner complètement lors d'un changement de direction (à l'ouverture, temps mort compris) avant que la hauteur change ; 0 = pas de lamelles (ignoré).",
@@ -434,6 +442,15 @@
     },
     "write_name_failed": {
       "message": "{entity} : l'écriture du nom a échoué : {error}"
+    }
+  },
+  "selector": {
+    "blind_type": {
+      "options": {
+        "auto": "Automatique",
+        "venetian": "Store vénitien (lamelles orientables)",
+        "roller": "Volet roulant (sans lamelles)"
+      }
     }
   }
 }
