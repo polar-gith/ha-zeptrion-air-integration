@@ -313,6 +313,7 @@ class ZeptrionAirWebsocketListener:
 
         eid2 = data.get("eid2")
         if isinstance(eid2, dict) and isinstance(eid2.get("bta"), str):
+            _LOGGER.debug("[%s] Key frame: %s", self._hostname, eid2["bta"])
             for event in self._tracker.update(eid2["bta"]):
                 if self._on_key_event is not None:
                     self._safe_call(self._on_key_event, event)

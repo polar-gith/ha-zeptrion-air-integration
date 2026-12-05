@@ -175,6 +175,7 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
     async def _run() -> None:
         key_pressed = asyncio.Event()
         keys: list[int] = []
+        success = False
 
         @callback
         def _on_key(event: KeyEvent) -> None:
@@ -198,6 +199,7 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
                 message = f"{entry.title}: no Smartbutton was pressed within {wait} s; nothing changed."
             elif keys:
                 _remember_programme(hass, entry, keys[0], remembered)
+                success = True
                 message = (
                     f"{entry.title}: Smartbutton {keys[0]} programmed with {len(requests)} request(s)."
                 )
@@ -210,6 +212,10 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
             unsubscribe()
             runtime.smartbutton_programming = False
         _LOGGER.info(message)
+        if success:
+            # Programmed and remembered: nothing to act on, so no notification stays behind.
+            persistent_notification.async_dismiss(hass, notification_id)
+            return
         persistent_notification.async_create(
             hass, message, title="Zeptrion Air: program Smartbutton", notification_id=notification_id
         )

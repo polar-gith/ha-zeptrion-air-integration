@@ -2,6 +2,12 @@
 
 All notable changes to this integration. Versions follow Home Assistant style (`YEAR.MONTH.PATCH`); every version is a [GitHub release](https://github.com/polar-gith/ha-zeptrion-air-integration/releases) and installable through HACS.
 
+## Unreleased
+
+- Wall keys: presses up to 1 s apart now count as a double press (was 0.4 s). The zApp swallows a second press that follows too quickly, so the presses it reports of a double press lie up to about 0.9 s apart.
+- Program Smartbutton: no notification stays behind when the Smartbutton was programmed and remembered; a notification remains only when something went wrong or no Smartbutton was pressed.
+- Debug log of every key frame from the zApp, to trace key presses that do not arrive.
+
 ## 2026.12.2 – 2026-12-05
 
 - Wall keys: one event entity per key (*Key 1* … *Key 8*, device class `button`) with the standard button event types of Home Assistant (`press_start`, `press_end`, `long_press_start`, `long_press_end`, `single_press`, `multi_press` with `press_count`). The triggers *Button pressed* (also double to quadruple press), *Button held* and *Button hold ended* of Home Assistant 2026.12 now work with the wall keys and Smartbuttons. The entity *Wall keys* stays as it is.

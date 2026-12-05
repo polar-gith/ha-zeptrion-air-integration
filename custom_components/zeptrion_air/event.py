@@ -61,7 +61,10 @@ BUTTON_EVENT_TYPES = [PRESS_START, PRESS_END, LONG_PRESS_START, LONG_PRESS_END, 
 LONG_PRESS_S = 0.5
 # After a short press, a next press within this time continues the count
 # (double press ...); after it, the presses are reported as single or multi press.
-MULTI_PRESS_S = 0.4
+# Measured on a 3340-2-B (01.08.28): the zApp swallows a second press that follows
+# too quickly, so the presses it does report of a double press lie up to about
+# 0.9 s apart (release to next press).
+MULTI_PRESS_S = 1.0
 
 
 def event_type(key: int, action: str) -> str:

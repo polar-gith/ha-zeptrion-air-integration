@@ -99,7 +99,7 @@ Every key of a Smartfront has its own entity (*Key 1*, *Key 2*, …). Build auto
 <details>
 <summary><b>Advanced: event types, the Wall keys entity, older button faces</b></summary>
 
-- Each key entity reports `press_start`, `press_end`, `long_press_start`, `long_press_end`, `single_press` and `multi_press` (with `press_count`). A long press starts after 0.5 s; presses within 0.4 s are counted together.
+- Each key entity reports `press_start`, `press_end`, `long_press_start`, `long_press_end`, `single_press` and `multi_press` (with `press_count`). A long press starts after 0.5 s; presses within 1 s are counted together.
 - The entity *Wall keys* of each zApp reports `key_<n>_press` and `key_<n>_release` for all keys, for existing automations:
 
   ```yaml
