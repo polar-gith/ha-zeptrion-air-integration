@@ -10,7 +10,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 - A zApp that cannot be reached is logged once at info level instead of as error (Home Assistant 2026.12 and newer).
 - No more deprecation warning about `DeviceEntry.config_entries` on Home Assistant 2026.12 (Smartbutton actions).
 - The Marketplace page leaves out the install badge and install steps (Home Assistant 2026.12 and newer).
-- Code clean-up: unused constants, parameters and fields removed.
+- Code clean-up: unused constants, parameters and fields removed; log messages formatted lazily; a zApp whose Wi-Fi signal cannot be read at setup (HTTP 500 on firmware from 2018) no longer logs a warning.
 - Blinds: `last_run.stopped_by_hand` is only true when a person ended the run; timed runs and scenes ended by the zApp showed true.
 
 ## 2026.12.1 – 2026-12-05

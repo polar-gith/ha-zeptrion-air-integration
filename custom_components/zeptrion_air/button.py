@@ -100,7 +100,7 @@ async def async_setup_entry(
         elif device_type in ("light_switch", "light_dimmer"):
             actions = LIGHT_BUTTON_ACTIONS
         if actions:
-            _LOGGER.debug(f"Found cover channel {channel_id} for buttons. Parent device name: '{parent_device_name}', Entity base slug: '{entity_base_slug}'")
+            _LOGGER.debug("Found channel %s for buttons. Parent device name: '%s', Entity base slug: '%s'", channel_id, parent_device_name, entity_base_slug)
             for action_def in actions:
                 new_entities.append(
                     ZeptrionAirActionButton(

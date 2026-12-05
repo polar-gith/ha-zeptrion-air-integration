@@ -537,7 +537,7 @@ class ZeptrionAirApiClient:
 
     async def async_get_channel_descriptions(self) -> dict[str, Any]:
         """Fetch channel descriptions from /zrap/chdes."""
-        _LOGGER.debug(f"Fetching channel descriptions from /zrap/chdes for {self._hostname}")
+        _LOGGER.debug("Fetching channel descriptions from /zrap/chdes for %s", self._hostname)
         try:
             response_data = await self._api_xml_wrapper(
                 method="get",
@@ -545,15 +545,15 @@ class ZeptrionAirApiClient:
             )
             return response_data
         except ZeptrionAirApiClientCommunicationError as e:
-            _LOGGER.error(f"Communication error fetching channel descriptions from {self._hostname}: {e}")
+            _LOGGER.error("Communication error fetching channel descriptions from %s: %s", self._hostname, e)
             raise
         except ZeptrionAirApiClientError as e:  # Catch other client errors
-            _LOGGER.error(f"API client error fetching channel descriptions from {self._hostname}: {e}")
+            _LOGGER.error("API client error fetching channel descriptions from %s: %s", self._hostname, e)
             raise
 
     async def async_channel_on(self, channel: int) -> dict[str, Any]:
         """Send 'on' command to a channel for light control."""
-        _LOGGER.debug(f"Sending 'on' command to channel {channel} on {self._hostname}")
+        _LOGGER.debug("Sending 'on' command to channel %s on %s", channel, self._hostname)
         return await self._api_post_url_encoded_wrapper(
             path=f"/zrap/chctrl/ch{channel}",
             data={"cmd": "on"},
@@ -561,7 +561,7 @@ class ZeptrionAirApiClient:
 
     async def async_channel_off(self, channel: int) -> dict[str, Any]:
         """Send 'off' command to a channel for light control."""
-        _LOGGER.debug(f"Sending 'off' command to channel {channel} on {self._hostname}")
+        _LOGGER.debug("Sending 'off' command to channel %s on %s", channel, self._hostname)
         return await self._api_post_url_encoded_wrapper(
             path=f"/zrap/chctrl/ch{channel}",
             data={"cmd": "off"},
@@ -571,7 +571,7 @@ class ZeptrionAirApiClient:
         """Dim light down for a specified time in milliseconds."""
         time_ms = max(100, min(32000, int(time_ms)))
         _LOGGER.debug(
-            f"Sending 'dim_down_({time_ms})' command to channel {channel} on {self._hostname}"
+            "Sending 'dim_down_(%s)' command to channel %s on %s", time_ms, channel, self._hostname
         )
         return await self._api_post_url_encoded_wrapper(
             path=f"/zrap/chctrl/ch{channel}",
@@ -593,8 +593,7 @@ class ZeptrionAirApiClient:
         dim_down_ms = max(100, min(full_travel_ms, dim_down_ms))
 
         _LOGGER.debug(
-            f"Setting brightness on channel {channel}: "
-            f"HA brightness={brightness_0_255}, dim_down_ms={dim_down_ms}"
+            "Setting brightness on channel %s: HA brightness=%s, dim_down_ms=%s", channel, brightness_0_255, dim_down_ms
         )
 
         await self.async_channel_on(channel)

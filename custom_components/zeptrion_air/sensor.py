@@ -248,22 +248,22 @@ class ZeptrionAirRssiSensor(ZeptrionAirEntity, SensorEntity):
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
         if self.coordinator.data is None:
-            _LOGGER.debug(f"RSSI Sensor ({self.unique_id}): Coordinator data is None.")
+            _LOGGER.debug("RSSI Sensor (%s): Coordinator data is None.", self.unique_id)
             self._attr_native_value = None
         elif 'rssi_dbm' not in self.coordinator.data:
-            _LOGGER.debug(f"RSSI Sensor ({self.unique_id}): 'rssi_dbm' key not found in coordinator data. Current coordinator data: {self.coordinator.data}")
+            _LOGGER.debug("RSSI Sensor (%s): 'rssi_dbm' key not found in coordinator data. Current coordinator data: %s", self.unique_id, self.coordinator.data)
             self._attr_native_value = None
         else:
             rssi = self.coordinator.data['rssi_dbm']
             if rssi is None:
-                _LOGGER.debug(f"RSSI Sensor ({self.unique_id}): 'rssi_dbm' value is None in coordinator data.")
+                _LOGGER.debug("RSSI Sensor (%s): 'rssi_dbm' value is None in coordinator data.", self.unique_id)
                 self._attr_native_value = None
             else:
                 try:
                     self._attr_native_value = int(rssi)
-                    _LOGGER.debug(f"RSSI Sensor ({self.unique_id}): Updated native_value to {self._attr_native_value}.")
+                    _LOGGER.debug("RSSI Sensor (%s): Updated native_value to %s.", self.unique_id, self._attr_native_value)
                 except (ValueError, TypeError) as e:
-                    _LOGGER.warning(f"RSSI Sensor ({self.unique_id}): Could not parse RSSI value '{rssi}' as int: {e}")
+                    _LOGGER.warning("RSSI Sensor (%s): Could not parse RSSI value '%s' as int: %s", self.unique_id, rssi, e)
                     self._attr_native_value = None
         
         if self.hass:

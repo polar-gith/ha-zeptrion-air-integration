@@ -125,7 +125,7 @@ async def async_setup_entry(
         device_data_api = await api_client.async_get_device_identification() # Use api_client directly for initial fetch
 
         if not device_data_api:
-            LOGGER.error(f"Failed to fetch initial device identification data for {hostname} using api_client.")
+            LOGGER.error("Failed to fetch initial device identification data for %s using api_client.", hostname)
             entry.runtime_data = None
             return False
         device_data_api = await _identify_this_zapp(hass, api_client, entry, device_data_api)
@@ -134,13 +134,12 @@ async def async_setup_entry(
         rssi_value = None
         try:
             rssi_value = await api_client.async_get_rssi()
-            LOGGER.debug(f"Successfully fetched initial RSSI for {hostname}: {rssi_value}")
-        except ZeptrionAirApiClientCommunicationError as e:
-            LOGGER.warning(f"Initial RSSI fetch failed (communication error) for {hostname}: {e}. Will rely on coordinator updates.")
+            LOGGER.debug("Successfully fetched initial RSSI for %s: %s", hostname, rssi_value)
         except ZeptrionAirApiClientError as e:
-            LOGGER.warning(f"Initial RSSI fetch failed (API error) for {hostname}: {e}. Will rely on coordinator updates.")
+            # e.g. HTTP 500 on firmware from 2018; the coordinator reads it again later
+            LOGGER.debug("Initial RSSI fetch failed for %s: %s", hostname, e)
         except Exception as e:
-            LOGGER.error(f"Unexpected error during initial RSSI fetch for {hostname}: {e}. Will rely on coordinator updates.")
+            LOGGER.error("Unexpected error during initial RSSI fetch for %s: %s. Will rely on coordinator updates.", hostname, e)
         device_data_api['rssi_dbm'] = rssi_value
         
         # Store the initially fetched data (now including RSSI) in the coordinator
@@ -149,34 +148,31 @@ async def async_setup_entry(
 
         # Fetch channel descriptions directly, this is a one-off setup task
         channel_des_data: dict[str, Any] = await api_client.async_get_channel_descriptions()
-        LOGGER.debug(f"Full /zrap/chdes response for {hostname}: {channel_des_data}")
+        LOGGER.debug("Full /zrap/chdes response for %s: %s", hostname, channel_des_data)
 
     except (ZeptrionAirApiClientCommunicationError, ZeptrionAirApiClientError) as e:
         # Let Home Assistant retry the setup later (device offline or busy at start).
         entry.runtime_data = None
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="setup_not_reachable", translation_placeholders={"host": hostname, "error": str(e)}) from e
     except Exception as e:
-        LOGGER.error(f"Unexpected error setting up Zeptrion Air device {hostname}: {e}")
+        LOGGER.error("Unexpected error setting up Zeptrion Air device %s: %s", hostname, e)
         entry.runtime_data = None
         return False
 
     zrap_id_data: dict[str, Any] = device_data_api.get('id', {})
     if not zrap_id_data:
-        LOGGER.error(f"Failed to get valid device identification from {hostname} (empty 'id' field)")
+        LOGGER.error("Failed to get valid device identification from %s (empty 'id' field)", hostname)
         return False
 
     serial_number_maybe: str | None = zrap_id_data.get('sn')
     if not serial_number_maybe: 
-        LOGGER.error(f"Could not determine serial number for {hostname} from API. Cannot set up device.")
+        LOGGER.error("Could not determine serial number for %s from API. Cannot set up device.", hostname)
         return False
     serial_number: str = serial_number_maybe
         
     if entry.unique_id and entry.unique_id != serial_number:
         LOGGER.warning(
-            f"Config entry's unique ID ('{entry.unique_id}') does not match the device's current serial "
-            f"number ('{serial_number}') obtained from the API. The integration will use the API-provided "
-            f"serial number ('{serial_number}') for device registration and identification. This might "
-            f"occur if the device hardware was changed or for older configurations."
+            "Config entry's unique ID ('%s') does not match the device's current serial number ('%s') obtained from the API. The integration will use the API-provided serial number ('%s') for device registration and identification. This might occur if the device hardware was changed or for older configurations.", entry.unique_id, serial_number, serial_number
         )
 
     model: str = zrap_id_data.get('type', 'Zeptrion Air Device')
@@ -197,7 +193,7 @@ async def async_setup_entry(
         "serial_number": serial_number,
     }
     
-    LOGGER.debug(f"Constructed hub_device_info for {serial_number}: {hub_device_info}")
+    LOGGER.debug("Constructed hub_device_info for %s: %s", serial_number, hub_device_info)
 
 
     runtime_data: ZeptrionAirData = entry.runtime_data
@@ -231,7 +227,7 @@ async def async_setup_entry(
     identified_channels: list[dict[str, Any]] = []
     
     chdes_root: dict[str, Any] = channel_des_data.get('chdes', {}) 
-    LOGGER.debug(f"Extracted 'chdes' data for {hub_name}: {chdes_root}")
+    LOGGER.debug("Extracted 'chdes' data for %s: %s", hub_name, chdes_root)
 
     raw_channels_from_chdes: list[dict[str, Any]] = []
     if chdes_root:
@@ -248,7 +244,7 @@ async def async_setup_entry(
                          value_dict_copy['id_from_key'] = key[2:] 
                     raw_channels_from_chdes.append(value_dict_copy)
     
-    LOGGER.debug(f"Raw channels list from /zrap/chdes for {hub_name}: {raw_channels_from_chdes}")
+    LOGGER.debug("Raw channels list from /zrap/chdes for %s: %s", hub_name, raw_channels_from_chdes)
 
     for channel_data in raw_channels_from_chdes: # channel_data is dict[str, Any]
         channel_id_str: str | None = channel_data.get('@id', channel_data.get('id', channel_data.get('id_from_key')))
@@ -260,14 +256,14 @@ async def async_setup_entry(
         channel_name: str | None = friendly_name or name 
 
         if channel_id_str is None or cat_str is None:
-            LOGGER.debug(f"Ignoring channel, missing id or cat: ID='{channel_id_str}', Cat='{cat_str}', Data='{channel_data}'")
+            LOGGER.debug("Ignoring channel, missing id or cat: ID='%s', Cat='%s', Data='%s'", channel_id_str, cat_str, channel_data)
             continue
 
         try:
             channel_id_int: int = int(channel_id_str)
             cat_int: int = int(cat_str)
         except ValueError:
-            LOGGER.warning(f"Could not parse channel ID '{channel_id_str}' or category '{cat_str}' to int. Skipping.")
+            LOGGER.warning("Could not parse channel ID '%s' or category '%s' to int. Skipping.", channel_id_str, cat_str)
             continue
         
         # channel_info: dict[str, int | str | None]
@@ -298,7 +294,7 @@ async def async_setup_entry(
             resolved_entity_name = f"Channel {channel_id_int}"
         
         channel_info["entity_base_name"] = resolved_entity_name
-        LOGGER.debug(f"Constructed entity_base_name for ch {channel_id_int}: '{resolved_entity_name}' from api_group: '{friendly_name}', api_name: '{name}'")
+        LOGGER.debug("Constructed entity_base_name for ch %s: '%s' from api_group: '%s', api_name: '%s'", channel_id_int, resolved_entity_name, friendly_name, name)
 
         device_type_str: str = ""
         if cat_int == 1: 
@@ -311,12 +307,12 @@ async def async_setup_entry(
         if device_type_str:
             channel_info["device_type"] = device_type_str
             identified_channels.append(channel_info)
-            LOGGER.debug(f"Identified usable channel for {hub_name}: {channel_info}")
+            LOGGER.debug("Identified usable channel for %s: %s", hub_name, channel_info)
         else:
-            LOGGER.debug(f"Ignoring channel id {channel_id_int} with cat '{cat_int}' (name: '{channel_name}') for {hub_name} as it's not a recognized device type.")
+            LOGGER.debug("Ignoring channel id %s with cat '%s' (name: '%s') for %s as it's not a recognized device type.", channel_id_int, cat_int, channel_name, hub_name)
             continue 
 
-    LOGGER.info(f"Final identified usable channels for {hub_name}: {identified_channels}")
+    LOGGER.info("Final identified usable channels for %s: %s", hub_name, identified_channels)
 
     # The room ("group") stored in the zApp is suggested as area. Home Assistant
     # only uses it when a device is created, so existing areas are never changed.
@@ -399,9 +395,9 @@ async def async_unload_entry(
         # Ensure runtime_data is cleared, especially if it was ZeptrionAirData
         if hasattr(entry, 'runtime_data') and entry.runtime_data is not None:
             if isinstance(entry.runtime_data, ZeptrionAirData):
-                LOGGER.debug(f"[{entry.data.get(CONF_HOSTNAME, 'Unknown Host')}] Clearing ZeptrionAirData from entry.runtime_data.")
+                LOGGER.debug("[%s] Clearing ZeptrionAirData from entry.runtime_data.", entry.data.get(CONF_HOSTNAME, 'Unknown Host'))
             else:
-                LOGGER.debug(f"[{entry.data.get(CONF_HOSTNAME, 'Unknown Host')}] Clearing non-ZeptrionAirData from entry.runtime_data.")
+                LOGGER.debug("[%s] Clearing non-ZeptrionAirData from entry.runtime_data.", entry.data.get(CONF_HOSTNAME, 'Unknown Host'))
             entry.runtime_data = None 
     return unload_ok
 
