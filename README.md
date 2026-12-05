@@ -1,5 +1,7 @@
 # Zeptrion Air for Home Assistant
 
+> **Development line.** This repository is the next version of [polar-gith/ha-zeptrion-air-integration](https://github.com/polar-gith/ha-zeptrion-air-integration), built on diaznet's [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) library. It is not in the Marketplace; once it has proven itself, it replaces the current version there. Same domain, entities and options, so switching back and forth keeps everything.
+
 **Control your Feller zeptrionAIR switches from Home Assistant: blinds, lights, dimmers, scenes and wall keys. Local, real-time, no cloud.**
 
 <!-- ha-marketplace:exclude-start -->
@@ -238,7 +240,7 @@ Delete every zApp under **Settings → Devices & services → Zeptrion Air**, re
 <details>
 <summary><b>Credits and license</b></summary>
 
-Based on [alternize/ha-zeptrion-air-integration](https://github.com/alternize/ha-zeptrion-air-integration) by [alternize](https://github.com/alternize); maintained and developed independently by [polar-gith](https://github.com/polar-gith). Connection handling, command rules, Smartfront key decoding, sensors and DHCP discovery build on the work of [Jeremy Diaz (diaznet)](https://github.com/diaznet): [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) and [ha-zeptrionair](https://github.com/diaznet/ha-zeptrionair) (MIT).
+Based on [alternize/ha-zeptrion-air-integration](https://github.com/alternize/ha-zeptrion-air-integration) by [alternize](https://github.com/alternize); maintained and developed independently by [polar-gith](https://github.com/polar-gith). Talks to the zApps through [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) by [Jeremy Diaz (diaznet)](https://github.com/diaznet) (MIT), bundled in `custom_components/zeptrion_air/zeptrionair_api/`.
 
 MIT, see [LICENSE](LICENSE). "Home Assistant" is a project of the Open Home Foundation; "Feller", "zeptrion" and "zeptrionAIR" are trademarks of Feller AG. This project is affiliated with neither.
 
