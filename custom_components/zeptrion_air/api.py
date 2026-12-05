@@ -419,20 +419,30 @@ class ZeptrionAirApiClient:
             return None
 
     async def async_get_smartfront_info(self) -> dict[str, Any] | None:
-        """Read /zapi/smartfront/id; None if no Smartfront is fitted (404)."""
+        """Read /zapi/smartfront/id; None if no Smartfront is fitted (404) or the answer is unreadable."""
         try:
-            data = await self._api_json_wrapper("/zapi/smartfront/id")
-        except ZeptrionAirApiClientNotFoundError:
+            info = await self._library("/zapi/smartfront/id", self._device.smartfront())
+        except ZeptrionAirApiClientParseError:
             return None
-        return data if isinstance(data, dict) else None
+        if info is None:
+            return None
+        return {
+            "type": info.type,
+            "sw": info.sw_version,
+            "hw": info.hw_version,
+            "sid": info.sid,
+            "btfu": info.btfu,
+        }
 
     async def async_get_smartfront_sensors(self) -> dict[str, Any] | None:
-        """Read /zapi/smartfront/sensors (plural; the PDF's singular path is 404)."""
+        """Read the Smartfront sensors (temperature °C, illuminance, humidity); None without."""
         try:
-            data = await self._api_json_wrapper("/zapi/smartfront/sensors")
-        except ZeptrionAirApiClientNotFoundError:
+            values = await self._library("/zapi/smartfront/sensors", self._device.sensors())
+        except ZeptrionAirApiClientParseError:
             return None
-        return data if isinstance(data, dict) else None
+        if values is None:
+            return None
+        return {"temp": values.temperature, "lux": values.illuminance, "hum": values.humidity}
 
     # ---------------------------------------------------------------- channels
 
