@@ -19,16 +19,21 @@ from custom_components.zeptrion_air.api import (
 async def odd_zapp(socket_enabled):
     """A zApp with broken answers: XML/JSON that does not parse, missing paths."""
     answers = {
-        "/zrap/id": "<id><sn>1</sn",  # broken XML
+        "/zrap/id": "<id><type>3340-2-B</type></id>",  # no serial number
         "/zrap/rssi": "<rssi><dbm>n/a</dbm></rssi>",
         "/zrap/chdes": "<chdes",
         "/zapi/smartfront/id": "{nope",
         "/zapi/smartfront/led": '{"not": "a list"}',
         "/zrap/chctrl/ch1": "<broken",
+        "/zrap/net/mac": "<mac>not-a-mac</mac>",
+        "/zapi/smartfront/sensors": "[1, 2]",
+        "/zrap/chscan/ch1": "<chscan><ch1><val>-1</val></ch1></chscan>",
     }
 
     async def handle(request: web.Request) -> web.StreamResponse:
         if request.path in answers:
+            if answers[request.path] is None:
+                return web.Response(status=500)
             return web.Response(text=answers[request.path])
         raise web.HTTPNotFound()
 
@@ -52,13 +57,20 @@ async def test_broken_answers(odd_zapp) -> None:
         with pytest.raises(ZeptrionAirApiClientError):
             await client.async_get_channel_descriptions()
         assert await client.async_get_leds() == []
-        assert await client.async_channel_on(1) == {"non_xml_response": "<broken"}
+        assert await client.async_channel_on(1) == {}  # the answer of a command is not read
         with pytest.raises(ValueError):
             await client.async_channel_store_scene(1, 5)
         with pytest.raises(ZeptrionAirApiClientNotFoundError):
             await client.async_smartbutton_program([{"req": "POST"}], wait_s=1)
         answers["/zapi/smartfront/led"] = ""  # unreadable answers count as no LEDs
         assert await client.async_get_leds() == []
+        assert await client.async_get_mac() is None
+        assert await client.async_get_smartfront_info() is None
+        assert await client.async_get_smartfront_sensors() is None
+        assert await client.async_get_channel_scan_info(1) == {"chscan": {"ch1": {"val": "-1"}}}
+        answers["/zrap/rssi"] = None  # HTTP 500 below
+        with pytest.raises(ZeptrionAirApiClientCommunicationError, match="HTTP 500"):
+            await client.async_get_rssi()
 
 
 async def test_unreachable_channel_descriptions(socket_enabled) -> None:

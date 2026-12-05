@@ -5,7 +5,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 ## next (development line)
 
 - The integration talks to the zApps through diaznet's library [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) (0.2.1 plus the changes proposed to it: fallback addresses, a fresh connection per request, the safe resend of repeatable commands, the resync after a change, the tolerant liveness check, `ChannelUpdate.pushed`). It is bundled in `zeptrionair_api/` so that it cannot clash with another installed version; once the changes are released, it becomes a normal requirement.
-- Requests and the event stream run on the library; entities, options and behaviour are unchanged.
+- Requests, the event stream and all reads (identification, channels, values, MAC, Wi-Fi signal, Smartfront, sensors, LEDs) and all commands run on the library; entities, options and behaviour are unchanged. `xmltodict` is no longer needed.
 - Diagnostics: the counters `liveness_checks` and `resyncs` are gone (the library keeps them internal).
 - Credits: the integration now uses diaznet's library instead of following his code.
 

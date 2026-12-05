@@ -20,10 +20,8 @@ import logging
 import re
 from collections.abc import Coroutine
 from typing import Any, Literal, TypeVar
-from urllib.parse import parse_qsl, urlencode
 
 import aiohttp
-import xmltodict
 
 from .const import DIMMER_FULL_TRAVEL_MS, MAX_PARALLEL_REQUESTS
 from .zeptrionair_api import (
@@ -34,7 +32,6 @@ from .zeptrionair_api import (
     ZeptrionResponseError,
     ZeptrionTimeoutError,
 )
-from .zeptrionair_api.const import REPEATABLE_COMMANDS
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -192,8 +189,6 @@ class ZeptrionAirApiClient:
             kwargs["limit_concurrency"] = False
         if data is not None and content_type == "application/json":
             kwargs["raw_json"] = data
-        elif data is not None:
-            kwargs["data"] = dict(parse_qsl(data, keep_blank_values=True))
         try:
             body = await self._device.request(verb, path, **kwargs)
         except ZeptrionNotFoundError as err:
@@ -229,28 +224,6 @@ class ZeptrionAirApiClient:
         except ZeptrionError as err:
             raise ZeptrionAirApiClientCommunicationError(f"{what} on {self._hostname}: {err}") from err
 
-    @staticmethod
-    def _parse_xml(body: str, what: str) -> dict[str, Any]:
-        if not body.strip():
-            return {}
-        try:
-            return xmltodict.parse(body)  # type: ignore[no-any-return]
-        except Exception as err:  # xmltodict raises expat errors
-            raise ZeptrionAirApiClientError(
-                f"Failed to parse XML response of {what}: {err}. Response: {body[:200]}"
-            ) from err
-
-    async def _api_xml_wrapper(
-        self,
-        method: str,
-        path: str,
-        data: dict[str, Any] | None = None,
-        headers: dict[str, str] | None = None,
-    ) -> dict[str, Any]:
-        """Read an XML resource (GET, retried)."""
-        _status, body = await self._request(method, path, headers=headers, retry=True)
-        return self._parse_xml(body, path)
-
     async def _api_json_wrapper(self, path: str) -> Any:
         """Read a JSON resource (GET, retried)."""
         _status, body = await self._request("get", path, retry=True)
@@ -261,30 +234,14 @@ class ZeptrionAirApiClient:
                 f"Failed to parse JSON response of {path}: {err}. Response: {body[:200]}"
             ) from err
 
-    async def _api_post_url_encoded_wrapper(
-        self,
-        path: str,
-        data: dict[str, Any],
-    ) -> dict[str, Any]:
-        """Send a command (POST, form-encoded, redirect not followed).
+    async def _send_command(self, channel: int, command: str) -> dict[str, Any]:
+        """Send one command to a channel (``/zrap/chctrl/chN``).
 
-        Not retried; only a command that may run twice (see REPEATABLE_COMMANDS)
-        is sent once more when the connection dropped before any answer.
+        Sent once by the library; a repeatable command (open, close, stop, on,
+        off, scenes) once more if the connection dropped before any answer.
         """
-        _status, body = await self._request(
-            "post",
-            path,
-            data=urlencode(data),
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-            retry=False,
-            resend_if_dropped=data.get("cmd") in REPEATABLE_COMMANDS,
-        )
-        if not body.strip():
-            return {}
-        try:
-            return xmltodict.parse(body)  # type: ignore[no-any-return]
-        except Exception:  # the 302 answer may carry a small HTML page
-            return {"non_xml_response": body}
+        await self._library(f"/zrap/chctrl/ch{channel} {command}", self._device.send(channel, command))
+        return {}
 
     async def _api_post_json(self, path: str, payload: Any, *, timeout: float | None = None) -> Any:
         """Send JSON to a /zapi resource (never retried). Returns the parsed answer, if any."""
@@ -389,8 +346,19 @@ class ZeptrionAirApiClient:
                 pass
 
     async def async_get_device_identification(self) -> dict[str, Any]:
-        """Get the device identification from the API."""
-        return await self._api_xml_wrapper(method="get", path="/zrap/id")
+        """Read /zrap/id, shaped as {"id": {"sn": ..., "type": ..., ...}}."""
+        info = await self._library("/zrap/id", self._device.identify())
+        return {
+            "id": {
+                "sn": info.serial,
+                "type": info.type,
+                "hw": info.hw_version,
+                "sw": info.sw_version,
+                "boot": info.boot_version,
+                "sys": info.sys,
+                "oen": info.oen,
+            }
+        }
 
     async def async_get_mac(self) -> str | None:
         """Read the MAC address (``/zrap/net/mac``), lower case; None if it cannot be parsed.
@@ -447,62 +415,35 @@ class ZeptrionAirApiClient:
     # ---------------------------------------------------------------- channels
 
     async def async_get_channel_scan_info(self, channel: int) -> dict[str, Any]:
-        """Get the scan info for a specific channel."""
-        return await self._api_xml_wrapper(
-            method="get",
-            path=f"/zrap/chscan/ch{channel}",
-        )
-
-    async def async_get_all_channels_scan_info(self) -> dict[str, Any]:
-        """Get the scan info for all channels."""
-        return await self._api_xml_wrapper(
-            method="get",
-            path="/zrap/chscan",
-        )
+        """Read the value of one channel, shaped as {"chscan": {"chN": {"val": "..."}}}."""
+        value = await self._library(f"/zrap/chscan/ch{channel}", self._device.state(channel))
+        return {"chscan": {f"ch{channel}": {"val": str(-1 if value is None else value)}}}
 
     async def async_channel_open(self, channel: int) -> dict[str, Any]:
         """Send 'open' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "open"},
-        )
+        return await self._send_command(channel, "open")
 
     async def async_channel_close(self, channel: int) -> dict[str, Any]:
         """Send 'close' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "close"},
-        )
+        return await self._send_command(channel, "close")
 
     async def async_channel_stop(self, channel: int) -> dict[str, Any]:
         """Send 'stop' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "stop"},
-        )
+        return await self._send_command(channel, "stop")
 
     async def async_channel_move_open(self, channel: int, time_ms: int) -> dict[str, Any]:
         """Send 'move_open_{time_ms}' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": f"move_open_{time_ms}"},
-        )
+        return await self._send_command(channel, f"move_open_{time_ms}")
 
     async def async_channel_move_close(self, channel: int, time_ms: int) -> dict[str, Any]:
         """Send 'move_close_{time_ms}' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": f"move_close_{time_ms}"},
-        )
+        return await self._send_command(channel, f"move_close_{time_ms}")
 
     async def async_channel_store_scene(self, channel: int, scene: int) -> dict[str, Any]:
         """Store the channel's current state as scene S1-S4 (``store_s<n>``)."""
         if scene not in (1, 2, 3, 4):
             raise ValueError(f"scene must be 1-4, got {scene}")
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": f"store_s{scene}"},
-        )
+        return await self._send_command(channel, f"store_s{scene}")
 
     async def async_channel_recall_s(self, channel: int, scene: int) -> dict[str, Any]:
         """Recall scene S1-S4 of a channel."""
@@ -511,63 +452,50 @@ class ZeptrionAirApiClient:
 
     async def async_channel_recall_s1(self, channel: int) -> dict[str, Any]:
         """Send 'recall_s1' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "recall_s1"},
-        )
+        return await self._send_command(channel, "recall_s1")
 
     async def async_channel_recall_s2(self, channel: int) -> dict[str, Any]:
         """Send 'recall_s2' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "recall_s2"},
-        )
+        return await self._send_command(channel, "recall_s2")
 
     async def async_channel_recall_s3(self, channel: int) -> dict[str, Any]:
         """Send 'recall_s3' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "recall_s3"},
-        )
+        return await self._send_command(channel, "recall_s3")
 
     async def async_channel_recall_s4(self, channel: int) -> dict[str, Any]:
         """Send 'recall_s4' command to a channel."""
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "recall_s4"},
-        )
+        return await self._send_command(channel, "recall_s4")
 
     async def async_get_channel_descriptions(self) -> dict[str, Any]:
-        """Fetch channel descriptions from /zrap/chdes."""
+        """Read /zrap/chdes, shaped as {"chdes": {"chN": {"name": ..., "cat": ...}}}."""
         _LOGGER.debug("Fetching channel descriptions from /zrap/chdes for %s", self._hostname)
         try:
-            response_data = await self._api_xml_wrapper(
-                method="get",
-                path="/zrap/chdes",
-            )
-            return response_data
-        except ZeptrionAirApiClientCommunicationError as e:
-            _LOGGER.error("Communication error fetching channel descriptions from %s: %s", self._hostname, e)
+            channels = await self._library("/zrap/chdes", self._device.channels())
+        except ZeptrionAirApiClientError as err:
+            _LOGGER.error("Error fetching channel descriptions from %s: %s", self._hostname, err)
             raise
-        except ZeptrionAirApiClientError as e:  # Catch other client errors
-            _LOGGER.error("API client error fetching channel descriptions from %s: %s", self._hostname, e)
-            raise
+        return {
+            "chdes": {
+                f"ch{channel.number}": {
+                    "name": channel.name,
+                    "group": channel.group,
+                    "icon": channel.icon,
+                    "type": channel.type,
+                    "cat": channel.raw_category,
+                }
+                for channel in channels
+            }
+        }
 
     async def async_channel_on(self, channel: int) -> dict[str, Any]:
         """Send 'on' command to a channel for light control."""
         _LOGGER.debug("Sending 'on' command to channel %s on %s", channel, self._hostname)
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "on"},
-        )
+        return await self._send_command(channel, "on")
 
     async def async_channel_off(self, channel: int) -> dict[str, Any]:
         """Send 'off' command to a channel for light control."""
         _LOGGER.debug("Sending 'off' command to channel %s on %s", channel, self._hostname)
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": "off"},
-        )
+        return await self._send_command(channel, "off")
 
     async def async_channel_dim_down_for(self, channel: int, time_ms: int) -> dict[str, Any]:
         """Dim light down for a specified time in milliseconds."""
@@ -575,10 +503,7 @@ class ZeptrionAirApiClient:
         _LOGGER.debug(
             "Sending 'dim_down_(%s)' command to channel %s on %s", time_ms, channel, self._hostname
         )
-        return await self._api_post_url_encoded_wrapper(
-            path=f"/zrap/chctrl/ch{channel}",
-            data={"cmd": f"dim_down_{time_ms}"},
-        )
+        return await self._send_command(channel, f"dim_down_{time_ms}")
 
     async def async_channel_set_brightness(
         self, channel: int, brightness_0_255: int, full_travel_ms: int = DIMMER_FULL_TRAVEL_MS

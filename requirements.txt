@@ -4,4 +4,3 @@ homeassistant>=2025.5.0
 http
 lovelace
 voluptuous
-xmltodict
