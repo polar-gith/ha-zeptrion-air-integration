@@ -34,6 +34,8 @@ RESYNC_AFTER_CHANGE = 1.5
 CHECK_AFTER_COMMAND = 2.0
 # The WebSocket loop wakes up at least this often to run its timers.
 _TICK = 1.0
+# A difference found while idle is checked again this many seconds later.
+_IDLE_RECHECK = 3.0
 
 
 class _DisconnectedError(Exception):
@@ -205,11 +207,11 @@ class EventStream:
                     if now >= idle_since + self._liveness:
                         # Read all channels: shows the device is there and catches changes
                         # that a silent WebSocket did not report.
-                        updates = await self._read_while_idle()
-                        for update in updates:
-                            yield update
-                        if updates:
-                            raise _DisconnectedError("no frame reported a change")
+                        if await self._changed_while_idle() and self._check_at is None:
+                            # A run may just be ending, with its frame on the way: look again
+                            # shortly, as after a command, before calling the stream silent.
+                            self._check_at = loop.time() + _IDLE_RECHECK
+                            self._check_frames = self._frames
                         idle_since = loop.time()
                     continue
                 idle_since = loop.time()
@@ -249,20 +251,16 @@ class EventStream:
         except ZeptrionError as err:
             raise _DisconnectedError("device stopped answering") from err
 
-    async def _read_while_idle(self) -> list[ChannelUpdate]:
+    async def _changed_while_idle(self) -> bool:
+        """Read all channels; True if a value differs from what the frames reported."""
         try:
             states = await self._device.states()
         except ZeptrionError as err:
             raise _DisconnectedError("device stopped answering") from err
-        updates = []
-        for channel, value in sorted(states.items()):
-            if value is not None and self._states.get(channel) != value:
-                _LOGGER.debug(
-                    "%s: ch%s is %s, but no frame reported it", self._device.host, channel, value
-                )
-                self._states[channel] = value
-                updates.append(ChannelUpdate(channel, value, pushed=False))
-        return updates
+        return any(
+            value is not None and self._states.get(channel) != value
+            for channel, value in states.items()
+        )
 
     async def _resync(self) -> list[ChannelUpdate]:
         """Read all channels again after a change; report values no frame reported.
