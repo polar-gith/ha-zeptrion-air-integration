@@ -163,18 +163,13 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="smartbutton_invalid", translation_placeholders={"error": str(err)}) from err
     wait = int(call.data["wait"])
     notification_id = f"{DOMAIN}_smartbutton_{entry.entry_id}"
-    persistent_notification.async_create(
-        hass,
-        f"Press the Smartbutton to program on **{entry.title}** within {wait} s "
-        f"(the Smartbuttons blink). Its previous programme is replaced.",
-        title="Zeptrion Air: program Smartbutton",
-        notification_id=notification_id,
-    )
+    _LOGGER.info("%s: press the Smartbutton to program within %s s (the Smartbuttons blink)", entry.title, wait)
 
     async def _run() -> None:
         key_pressed = asyncio.Event()
         keys: list[int] = []
         success = False
+        not_pressed = False
 
         @callback
         def _on_key(event: KeyEvent) -> None:
@@ -195,6 +190,7 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
             message = f"{entry.title}: programming failed: {err}"
         else:
             if not pressed:
+                not_pressed = True
                 message = f"{entry.title}: no Smartbutton was pressed within {wait} s; nothing changed."
             elif keys:
                 _remember_programme(hass, entry, keys[0], remembered)
@@ -211,8 +207,8 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
             unsubscribe()
             runtime.smartbutton_programming = False
         _LOGGER.info(message)
-        if success:
-            # Programmed and remembered: nothing to act on, so no notification stays behind.
+        if success or not_pressed:
+            # Nothing went wrong: programmed, or nobody pressed a key (nothing changed).
             persistent_notification.async_dismiss(hass, notification_id)
             return
         persistent_notification.async_create(

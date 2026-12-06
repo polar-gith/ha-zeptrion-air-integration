@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+
 import asyncio
+import logging
 from unittest.mock import patch
 
 import pytest
@@ -642,9 +644,13 @@ async def test_wall_key_release_stops_the_run(hass: HomeAssistant, fake_zapp, cl
     await hass.async_block_till_done()
 
 
-async def test_store_scene_coming_from_the_bottom(hass: HomeAssistant, fake_zapp, clock) -> None:
-    """Stored right away, nothing moves; a notification says the replay ends upwards."""
+async def test_store_scene_coming_from_the_bottom(
+    hass: HomeAssistant, fake_zapp, clock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Stored right away, nothing moves; the log (no notification) says the replay ends upwards."""
     from homeassistant.components import persistent_notification
+
+    caplog.set_level(logging.INFO, logger="custom_components.zeptrion_air")
 
     device, host = fake_zapp
     entry = await _setup(hass, device, host, {"travel_up_ch1": 31.5, "travel_down_ch1": 31.0})
@@ -664,17 +670,17 @@ async def test_store_scene_coming_from_the_bottom(hass: HomeAssistant, fake_zapp
     assert device.commands[sent:] == [(1, "store_s1")]
     assert hass.states.get(cover).attributes["current_position"] == 40
     notes = persistent_notification._async_get_or_create_notifications(hass)
-    assert any("coming from the bottom" in note["message"] for note in notes.values())
+    assert not notes
+    assert "coming from the bottom" in caplog.text
 
-    # at the bottom itself (slats only) no notification
-    persistent_notification.async_dismiss(hass, f"zeptrion_air_scene_{entry.entry_id}_1")
+    # at the bottom itself (slats only) no hint
+    caplog.clear()
     await _key(hass, device, clock, 1200.0, 6)
     await _value(hass, device, clock, 1200.1, 100)
     await _value(hass, device, clock, 1231.1, 0)
     await hass.services.async_call(DOMAIN, "blind_store_scene", {"entity_id": cover, "scene": 2}, blocking=True)
     assert device.commands[-1] == (1, "store_s2")
-    notes = persistent_notification._async_get_or_create_notifications(hass)
-    assert not any("coming from the bottom" in note["message"] for note in notes.values())
+    assert "coming from the bottom" not in caplog.text
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
