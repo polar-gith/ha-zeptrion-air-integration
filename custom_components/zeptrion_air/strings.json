@@ -313,7 +313,7 @@
     },
     "blind_calibrate": {
       "name": "Calibrate blind",
-      "description": "Calibration run, e.g. after a new blind was installed. Moves the blind fully up, down and up, measures and stores the travel times, then returns to the previous position. A notification shows the result."
+      "description": "Calibration run, e.g. after a new blind was installed. Moves the blind fully up, down and up, measures and stores the travel times, then returns to the previous position. Only a failure shows a notification; the result is in the log."
     },
     "light_store_scene": {
       "name": "Store light scene",
@@ -337,7 +337,7 @@
     },
     "program_smartbutton": {
       "name": "Program Smartbutton",
-      "description": "Programs a Smartbutton of a zApp with commands (same as the zeptrion app). The Smartbuttons blink; press the one to program within the wait time. Its previous programme is replaced and cannot be read back. Notifications show progress and result.",
+      "description": "Programs a Smartbutton of a zApp with commands (same as the zeptrion app). The Smartbuttons blink; press the one to program within the wait time. Its previous programme is replaced and cannot be read back. Only a failure shows a notification.",
       "fields": {
         "device_id": {
           "name": "zApp",

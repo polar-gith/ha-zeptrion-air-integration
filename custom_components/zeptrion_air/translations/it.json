@@ -313,7 +313,7 @@
     },
     "blind_calibrate": {
       "name": "Calibra tenda",
-      "description": "Corsa di calibrazione, ad es. dopo l'installazione di una nuova tenda. Sale, scende e risale completamente, misura e salva i tempi di corsa, poi torna alla posizione precedente. Una notifica mostra il risultato."
+      "description": "Corsa di calibrazione, ad es. dopo l'installazione di una nuova tenda. Sale, scende e risale completamente, misura e salva i tempi di corsa, poi torna alla posizione precedente. Solo un errore genera una notifica; il risultato è nel log."
     },
     "light_store_scene": {
       "name": "Salva scena della luce",
@@ -337,7 +337,7 @@
     },
     "program_smartbutton": {
       "name": "Programma Smartbutton",
-      "description": "Programma uno Smartbutton di uno zApp con comandi (come l'app zeptrion). Gli Smartbutton lampeggiano; premere quello da programmare entro il tempo di attesa. Il programma precedente viene sostituito e non può essere riletto. Le notifiche mostrano avanzamento e risultato.",
+      "description": "Programma uno Smartbutton di uno zApp con comandi (come l'app zeptrion). Gli Smartbutton lampeggiano; premere quello da programmare entro il tempo di attesa. Il programma precedente viene sostituito e non può essere riletto. Solo un errore genera una notifica.",
       "fields": {
         "device_id": {
           "name": "zApp",

@@ -951,6 +951,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         previous = self._motion.position
         previous_tilt = self._motion.tilt
         result: dict[str, float] = {}
+        failed = False
         try:
             await self._async_calibration_run("up", "1/3 up to the top (reference)", reference=True)
             down = await self._async_calibration_run("down", "2/3 measuring down")
@@ -978,23 +979,27 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             except (_CalibrationAborted, HomeAssistantError) as err:
                 # the travel times are stored; only the way back failed
                 message += f" Could not return to the previous position: {err}."
+                failed = True
                 _LOGGER.warning("Calibration: return failed: %s", message)
             else:
                 _LOGGER.info("Calibration finished: %s", message)
         except (_CalibrationAborted, HomeAssistantError) as err:
             message = f"{self._display_name}: calibration aborted, {err}. Travel times unchanged."
+            failed = True
             _LOGGER.warning("Calibration aborted: %s", message)
         finally:
             self._calibration = None
             self._run_waiter = None
             self._start_waiter = None
             self.async_write_ha_state()
-        persistent_notification.async_create(
-            self.hass,
-            message,
-            title="Zeptrion blind calibration",
-            notification_id=f"zeptrion_air_calibration_{self.config_entry.entry_id}_{self._channel_id}",
-        )
+        notification_id = f"zeptrion_air_calibration_{self.config_entry.entry_id}_{self._channel_id}"
+        if failed:
+            # Only a failure needs the user; a finished calibration is in the log.
+            persistent_notification.async_create(
+                self.hass, message, title="Zeptrion blind calibration", notification_id=notification_id
+            )
+        else:
+            persistent_notification.async_dismiss(self.hass, notification_id)
 
     async def async_blind_store_scene(self, scene: int) -> None:
         """Store the blind's current position on the zApp as scene S1-S4.
@@ -1004,7 +1009,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         from and replays it as "run to that end stop, then the net time back".
         Coming from the top the replay ends with a run down (slats closed or
         tilted down), coming from the bottom with a run up (slats open). If the
-        blind came from the bottom and stands in between, a notification says so.
+        blind came from the bottom and stands in between, the log says so.
         """
         if self._motion.moving:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="blind_moving_store", translation_placeholders={"entity": self._display_name, "scene": str(scene)})
@@ -1019,13 +1024,10 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
             and position is not None
             and STORE_HINT_MIN_POSITION <= position < 99.5
         ):
-            persistent_notification.async_create(
-                self.hass,
-                f"{self._display_name}: scene S{scene} stored at {round(position)} %, coming from the bottom. "
-                "On recall the blind runs to the bottom first, then up to this height; the slats end open. "
-                "For closed or tilted slats, drive the blind fully up first, then to the height, then store.",
-                title="Zeptrion blind scene",
-                notification_id=f"zeptrion_air_scene_{self.config_entry.entry_id}_{self._channel_id}",
+            _LOGGER.info(
+                "%s: scene S%s stored at %s %%, coming from the bottom; on recall the blind runs "
+                "to the bottom first, then up to this height, and the slats end open",
+                self._display_name, scene, round(position),
             )
 
     async def _async_send_store(self, scene: int) -> None:
