@@ -59,7 +59,7 @@ ZEPTRION_AIR_WEBSOCKET_MESSAGE: str = "zeptrion_air_websocket_message"
 # Connection handling (see docs/protocol.md of diaznet/zeptrionair-api, section 5):
 # the zApp sends nothing while idle and does not answer WebSocket pings, so a
 # cheap HTTP request checks that it is still there after this much silence.
-LIVENESS_INTERVAL_S: float = 60.0
+LIVENESS_INTERVAL_S: float = 30.0
 # Entities only become unavailable after the event stream has been down this long.
 UNAVAILABLE_GRACE_S: float = 60.0
 # After a pushed channel change, all channel states are read again after this delay.

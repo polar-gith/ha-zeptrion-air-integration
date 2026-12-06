@@ -6,7 +6,7 @@ import asyncio
 import contextlib
 import json
 import logging
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from types import TracebackType
 from typing import Any, Literal, Self
 
@@ -77,6 +77,7 @@ class ZeptrionDevice:
         self._own_session = session is None
         self._timeout = request_timeout
         self._semaphore = asyncio.Semaphore(max_concurrent_requests)
+        self._command_listeners: list[Callable[[], None]] = []
         self._smartbutton_path: str | None = None
 
     # ------------------------------------------------------------------ basics
@@ -98,6 +99,18 @@ class ZeptrionDevice:
     @property
     def websocket_url(self) -> str:
         return f"ws://{self.host}/zrap/ws"
+
+    def add_command_listener(self, listener: Callable[[], None]) -> None:
+        """Call ``listener`` after every channel command sent with this device."""
+        self._command_listeners.append(listener)
+
+    def remove_command_listener(self, listener: Callable[[], None]) -> None:
+        with contextlib.suppress(ValueError):
+            self._command_listeners.remove(listener)
+
+    def _command_done(self) -> None:
+        for listener in list(self._command_listeners):
+            listener()
 
     def __repr__(self) -> str:
         return f"ZeptrionDevice({self.host!r})"
@@ -366,6 +379,7 @@ class ZeptrionDevice:
             data={"cmd": cmd},
             resend_if_dropped=cmd in REPEATABLE_COMMANDS,
         )
+        self._command_done()
 
     async def send_many(self, commands: Mapping[int, Command | str]) -> None:
         """Send commands to several channels in one request (``POST /zrap/chctrl``)."""
@@ -376,6 +390,7 @@ class ZeptrionDevice:
             self._check_channel(channel)
             data[f"cmd{channel}"] = validate_command(str(command))
         await self.request("POST", "/zrap/chctrl", data=data)
+        self._command_done()
 
     async def set_channel_description(self, channel: int, **fields: str) -> None:
         """Update channel descriptor fields (``name``, ``group``, ``icon``, ``type``, ``cat``)."""
@@ -509,6 +524,7 @@ class ZeptrionDevice:
         reconnect: bool = True,
         liveness_interval: float = 60.0,
         resync_after_change: float | None = 1.5,
+        check_after_command: float | None = 2.0,
         backoff_min: float | None = None,
         backoff_max: float | None = None,
     ) -> AsyncIterator[Event]:
@@ -525,6 +541,7 @@ class ZeptrionDevice:
             reconnect=reconnect,
             liveness_interval=liveness_interval,
             resync_after_change=resync_after_change,
+            check_after_command=check_after_command,
             backoff_min=backoff_min,
             backoff_max=backoff_max,
         ).__aiter__()
