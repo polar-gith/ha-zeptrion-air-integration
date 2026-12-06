@@ -212,6 +212,7 @@ class EventStream:
         except ZeptrionError as err:
             _LOGGER.debug("%s: resync after change failed: %s", self._device.host, err)
             return []
+        _LOGGER.debug("%s: resync read %s (known %s)", self._device.host, states, self._states)
         updates = []
         for channel, value in sorted(states.items()):
             if value is not None and self._states.get(channel) != value:
@@ -223,6 +224,7 @@ class EventStream:
         return updates
 
     def _decode(self, frame: str) -> list[Event]:
+        _LOGGER.debug("%s: frame %s", self._device.host, frame)
         try:
             data = parsing.parse_ws_frame(frame)
         except ZeptrionParseError:
