@@ -313,7 +313,7 @@
     },
     "blind_calibrate": {
       "name": "Calibrer le store",
-      "description": "Course de calibrage, p. ex. après l'installation d'un nouveau store. Monte, descend et remonte entièrement, mesure et enregistre les durées de course, puis revient à la position précédente. Une notification indique le résultat."
+      "description": "Course de calibrage, p. ex. après l'installation d'un nouveau store. Monte, descend et remonte entièrement, mesure et enregistre les durées de course, puis revient à la position précédente. Seule une erreur crée une notification ; le résultat figure dans le journal."
     },
     "light_store_scene": {
       "name": "Enregistrer la scène de la lumière",
@@ -337,7 +337,7 @@
     },
     "program_smartbutton": {
       "name": "Programmer un Smartbutton",
-      "description": "Programme un Smartbutton d'un zApp avec des commandes (comme l'app zeptrion). Les Smartbuttons clignotent ; appuyez sur celui à programmer pendant le temps d'attente. Son programme précédent est remplacé et ne peut pas être relu. Des notifications indiquent la progression et le résultat.",
+      "description": "Programme un Smartbutton d'un zApp avec des commandes (comme l'app zeptrion). Les Smartbuttons clignotent ; appuyez sur celui à programmer pendant le temps d'attente. Son programme précédent est remplacé et ne peut pas être relu. Seule une erreur crée une notification.",
       "fields": {
         "device_id": {
           "name": "zApp",

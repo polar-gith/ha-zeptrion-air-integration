@@ -2,6 +2,10 @@
 
 All notable changes to this integration. Versions follow Home Assistant style (`YEAR.MONTH.PATCH`); every version is a [GitHub release](https://github.com/polar-gith/ha-zeptrion-air-integration/releases) and installable through HACS.
 
+## Unreleased
+
+- Notifications only for real errors: a finished blind calibration, a scene hint and the Smartbutton prompt are written to the log instead; a failed calibration or Smartbutton programming still shows a notification.
+
 ## 2026.12.3 – 2026-12-05
 
 - Wall keys: presses up to 1 s apart now count as a double press (was 0.4 s). The zApp swallows a second press that follows too quickly, so the presses it reports of a double press lie up to about 0.9 s apart.

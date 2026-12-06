@@ -313,7 +313,7 @@
     },
     "blind_calibrate": {
       "name": "Store kalibrieren",
-      "description": "Kalibrierfahrt, z. B. nach dem Einbau einer neuen Store. Fährt ganz hoch, runter und hoch, misst und speichert die Fahrzeiten und fährt dann zur vorherigen Position zurück. Eine Benachrichtigung zeigt das Ergebnis."
+      "description": "Kalibrierfahrt, z. B. nach dem Einbau einer neuen Store. Fährt ganz hoch, runter und hoch, misst und speichert die Fahrzeiten und fährt dann zur vorherigen Position zurück. Nur ein Fehler erzeugt eine Benachrichtigung; das Ergebnis steht im Log."
     },
     "light_store_scene": {
       "name": "Licht-Szene speichern",
@@ -337,7 +337,7 @@
     },
     "program_smartbutton": {
       "name": "Smartbutton programmieren",
-      "description": "Programmiert einen Smartbutton eines zApps mit Befehlen (wie die zeptrion-App). Die Smartbuttons blinken; den gewünschten innerhalb der Wartezeit drücken. Sein bisheriges Programm wird ersetzt und kann nicht zurückgelesen werden. Benachrichtigungen zeigen Fortschritt und Ergebnis.",
+      "description": "Programmiert einen Smartbutton eines zApps mit Befehlen (wie die zeptrion-App). Die Smartbuttons blinken; den gewünschten innerhalb der Wartezeit drücken. Sein bisheriges Programm wird ersetzt und kann nicht zurückgelesen werden. Nur ein Fehler erzeugt eine Benachrichtigung.",
       "fields": {
         "device_id": {
           "name": "zApp",
