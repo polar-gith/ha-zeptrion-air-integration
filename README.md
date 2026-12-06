@@ -26,16 +26,14 @@
 
 ## At a glance
 
-| | |
-|---|---|
-| 🪟 **Blinds** | Up, down, stop, position and slat angle, scenes S1–S4. Learns the travel times by itself. Venetian blinds, roller shutters and awnings. |
-| 💡 **Lights** | On, off and brightness for switches and dimmers, scenes S1–S4. |
-| 🔘 **Wall keys** | Every key on the wall can start an automation: pressed, pressed twice, held. |
-| ✨ **Smartbuttons** | Program them from Home Assistant. They keep working even when Home Assistant is down. |
-| 🎨 **Key LEDs** | Any colour and brightness, for example red while a window is open. |
-| 🌡️ **Sensors** | Temperature and light from the Smartfront, Wi-Fi signal of every zApp. |
-| 📋 **Dashboard** | A ready-made dashboard with all blinds and lights, by floor and room. |
-| 🌍 **Languages** | English, German, French and Italian. |
+- 🪟 **Blinds** – up, down, stop, position and slat angle, scenes S1–S4; learns the travel times by itself (venetian blinds, roller shutters, awnings)
+- 💡 **Lights** – on, off and brightness for switches and dimmers, scenes S1–S4
+- 🔘 **Wall keys** – every key on the wall can start an automation: pressed, pressed twice, held
+- ✨ **Smartbuttons** – program them from Home Assistant; they keep working even when Home Assistant is down
+- 🎨 **Key LEDs** – any colour and brightness, for example red while a window is open
+- 🌡️ **Sensors** – temperature and light from the Smartfront, Wi-Fi signal of every zApp
+- 📋 **Dashboard** – ready-made, with all blinds and lights by floor and room
+- 🌍 **Languages** – English, German, French and Italian
 
 Everything stays in your home network. Changes at the wall show up in Home Assistant instantly.
 
