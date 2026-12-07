@@ -9,7 +9,8 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 - Diagnostics: the counters `liveness_checks` and `resyncs` are gone (the library keeps them internal).
 - Credits: the integration now uses diaznet's library instead of following his code.
 - Notifications only for real errors: a finished blind calibration, a scene hint and the Smartbutton prompt are written to the log instead; a failed calibration or Smartbutton programming still shows a notification.
-- New logo and icon (light and dark) for Home Assistant and HACS: a zApp with three radio waves and the zeptrionAIR wordmark. The README shows the matching banner; sources are in `docs/brand/`.
+- Spelling: zeptrionAIR everywhere, including the integration's name in Home Assistant and the Marketplace.
+- New logo and icon: the house with the light bulb, with "zeptrionAIR – for Feller" in a plain typeface instead of the Feller signature. The radio-wave logo is kept in `docs/brand/waves/`, the original logo in `docs/brand/previous/`.
 
 ## 2026.12.3 – 2026-12-05
 
