@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/dark_banner.png">
-    <img src="docs/brand/banner.png" alt="zeptrionAIR for Feller" width="480">
-  </picture>
+  <img src="docs/brand/logo.png" alt="zeptrionAIR for Feller" width="240">
 </p>
 
 # zeptrionAIR for Home Assistant
