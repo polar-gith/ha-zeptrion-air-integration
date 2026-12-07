@@ -5,6 +5,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 ## 2026.12.4 – 2026-12-07
 
 - Notifications only for real errors: a finished blind calibration, a scene hint and the Smartbutton prompt are written to the log instead; a failed calibration or Smartbutton programming still shows a notification.
+- New logo and icon (light and dark) for Home Assistant and HACS: a zApp with three radio waves and the zeptrionAir wordmark. The README shows the matching banner; sources are in `docs/brand/`, the previous logo and icon in `docs/brand/previous/`.
 - README: the overview at the top is a list.
 
 ## 2026.12.3 – 2026-12-05

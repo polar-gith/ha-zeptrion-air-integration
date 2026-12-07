@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/dark_banner.png">
+    <img src="docs/brand/banner.png" alt="zeptrionAir for Feller" width="480">
+  </picture>
+</p>
+
 # Zeptrion Air for Home Assistant
 
 **Control your Feller zeptrionAIR switches from Home Assistant: blinds, lights, dimmers, scenes and wall keys. Local, real-time, no cloud.**
