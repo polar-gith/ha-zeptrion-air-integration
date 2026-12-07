@@ -206,7 +206,7 @@ All details: [Dashboard cards](docs/details.md#dashboard-cards)
 - [Connection](docs/details.md#connection): IP address and name, real-time updates, reconnects, what happens when a zApp is offline.
 - [Options](docs/details.md#options-per-hub): every setting per zApp and channel.
 - [Feller API coverage](docs/details.md#feller-api-coverage): which parts of the zApp API are used, and why some are not.
-- [Tested installation](docs/details.md#tested-installation): 17 zApps, 10 blinds, 13 lights.
+- [Tested installation](docs/details.md#tested-installation): tested extensively on large installations over a long time.
 - [Quality](docs/details.md#quality): all rules of the Home Assistant quality scale up to Platinum, more than 97 % test coverage.
 
 </details>

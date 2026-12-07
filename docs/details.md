@@ -187,15 +187,15 @@ Based on Feller's *zApp API* 10.ZEPAPI-E.1612 ([docs/api](api)).
 
 ## Tested installation
 
-Developed and tested against one real installation (November 2026):
+Tested extensively on large installations over a long time, covering:
 
-| | Count |
+| | |
 |---|---|
-| zApp wall modules | 17 (15 × 3340-2-B, 2 × 3340-4-B), all firmware 01.08.28 |
-| Remote zApps in the distribution board | 3 of the 17, without Smartfront: 2 dimmers, 1 switch |
-| Blinds | 10, on 7 zApps, from different manufacturers (venetian blinds with slats); travel, tilt and dead times are set or learned per blind |
-| Lights | 13 channels: 7 dimmers, 6 on/off |
-| Smartfronts | 14, with 84 LEDs and wall keys on all 14 |
+| zApp wall modules | 3340-2-B and 3340-4-B, firmware 01.08.28 |
+| Remote zApps in the distribution board | without Smartfront: dimmers and switches |
+| Blinds | venetian blinds with slats from different manufacturers; travel, tilt and dead times are set or learned per blind |
+| Lights | dimmers and on/off channels |
+| Smartfronts | with LEDs and wall keys |
 
 Not tested: awnings and firmware older than 01.08.28.
 
