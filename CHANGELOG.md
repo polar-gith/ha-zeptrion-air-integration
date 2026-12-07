@@ -2,9 +2,10 @@
 
 All notable changes to this integration. Versions follow Home Assistant style (`YEAR.MONTH.PATCH`); every version is a [GitHub release](https://github.com/polar-gith/ha-zeptrion-air-integration/releases) and installable through HACS.
 
-## Unreleased
+## 2026.12.4 – 2026-12-07
 
 - Notifications only for real errors: a finished blind calibration, a scene hint and the Smartbutton prompt are written to the log instead; a failed calibration or Smartbutton programming still shows a notification.
+- README: the overview at the top is a list.
 
 ## 2026.12.3 – 2026-12-05
 

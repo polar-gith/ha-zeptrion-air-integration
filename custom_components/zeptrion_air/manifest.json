@@ -31,7 +31,7 @@
   "requirements": [
     "xmltodict>=0.13.0"
   ],
-  "version": "2026.12.3",
+  "version": "2026.12.4",
   "zeroconf": [
     "_zapp._tcp.local.",
     {
