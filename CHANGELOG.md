@@ -5,7 +5,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 ## 2026.12.4 – 2026-12-07
 
 - Notifications only for real errors: a finished blind calibration, a scene hint and the Smartbutton prompt are written to the log instead; a failed calibration or Smartbutton programming still shows a notification.
-- New logo and icon (light and dark) for Home Assistant and HACS: a zApp with three radio waves and the zeptrionAir wordmark. The README shows the matching banner; sources are in `docs/brand/`, the previous logo and icon in `docs/brand/previous/`.
+- New logo and icon (light and dark) for Home Assistant and HACS: a zApp with three radio waves and the zeptrionAIR wordmark. The README shows the matching banner; sources are in `docs/brand/`, the previous logo and icon in `docs/brand/previous/`.
 - README: the overview at the top is a list.
 
 ## 2026.12.3 – 2026-12-05
@@ -75,11 +75,11 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 - Blinds and lights take their name from their channel device (Home Assistant naming rule). Names you set yourself are kept; otherwise a blind or light now shows the name of its device where the two differed.
 - Scene, store and calibrate buttons, channel sensors and the Wi-Fi signal sensor are translated; their icons come from `icons.json`.
 - Error messages are translated (German, French, Italian, English).
-- *Zeptrion Air Blinds Card*: cleaner, more compact layout with the blind's name, state and position; the running direction is highlighted; button tooltips in the user's language.
+- *zeptrionAIR Blinds Card*: cleaner, more compact layout with the blind's name, state and position; the running direction is highlighted; button tooltips in the user's language.
 - Setup dialogs explain their fields; the discovery dialog labels the step duration.
 - Fix: adding an already configured zApp by hand ended with "unknown error" instead of "already configured".
 - Generated dashboard in the user's language (German, French, Italian, English).
-- *Zeptrion Air Blinds Card* deprecated in favour of the tile card feature *Zeptrion scenes S1–S4*.
+- *zeptrionAIR Blinds Card* deprecated in favour of the tile card feature *Zeptrion scenes S1–S4*.
 - README: examples, troubleshooting, removal; hint to update the zApp firmware with Feller's zeptrion app.
 - Quality scale: every rule up to Platinum met (self-assessed, `quality_scale.yaml`); README section *Quality*.
 - Tests: switching from heldchen/ha-zeptrion-air (entity IDs, devices, actions kept), config flow, card resource, diagnostics; coverage above 97 % and strict type check in CI, now against the newest Home Assistant release (Python 3.14); weekly Dependabot updates for the test requirements and GitHub Actions.

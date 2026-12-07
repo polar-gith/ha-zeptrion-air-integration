@@ -28,13 +28,13 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    '''Set up Zeptrion Air sensor entities from a config entry.'''
+    '''Set up zeptrionAIR sensor entities from a config entry.'''
     # Prepared by async_setup_entry in __init__.py before the platforms are forwarded
     platform_data: dict[str, Any] = hass.data[DOMAIN][entry.entry_id]
 
     identified_channels_list: list[dict[str, Any]] = platform_data.get("identified_channels", [])
     hub_serial: str = platform_data["hub_serial"]
-    hub_entry_title: str = platform_data.get("entry_title", "Zeptrion Air Hub")
+    hub_entry_title: str = platform_data.get("entry_title", "zeptrionAIR Hub")
     # main_hub_device_info is needed if we want to link sensors directly to hub,
     # but it's better to link them to channel devices.
 
@@ -128,7 +128,7 @@ async def async_setup_entry(
 
 
 class ZeptrionAirChannelSensor(SensorEntity):
-    '''Representation of a Zeptrion Air Channel Sensor.'''
+    '''Representation of a zeptrionAIR Channel Sensor.'''
 
     _attr_entity_registry_enabled_default = False
     _attr_should_poll = False  # Data is pushed from coordinator or setup once
@@ -208,7 +208,7 @@ from homeassistant.const import SIGNAL_STRENGTH_DECIBELS_MILLIWATT # Added impor
 from .entity import ZeptrionAirEntity # Ensure this import is present
 
 class ZeptrionAirRssiSensor(ZeptrionAirEntity, SensorEntity):
-    """Representation of a Zeptrion Air RSSI Sensor for the Hub."""
+    """Representation of a zeptrionAIR RSSI Sensor for the Hub."""
 
     _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
     _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT

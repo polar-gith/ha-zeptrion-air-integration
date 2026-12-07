@@ -1,4 +1,4 @@
-"""Light platform for Zeptrion Air."""
+"""Light platform for zeptrionAIR."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> bool:
-    """Set up Zeptrion Air light entities from a config entry."""
+    """Set up zeptrionAIR light entities from a config entry."""
     # Prepared by async_setup_entry in __init__.py before the platforms are forwarded
     platform_data: dict[str, Any] = hass.data[DOMAIN][entry.entry_id]
 
@@ -100,7 +100,7 @@ async def async_setup_entry(
             "via_device_id": hub_device_id,
             "manufacturer": hub_manufacturer,
             "sw_version": hub_sw_version,
-            "model": f"Zeptrion Air Channel {channel_id} - {'Dimmer' if is_dimmer else 'Switch'}",
+            "model": f"zeptrionAIR Channel {channel_id} - {'Dimmer' if is_dimmer else 'Switch'}",
         }
         if area := suggested_area_for_channel(channel_info_dict):
             light_device_info["suggested_area"] = area
@@ -119,7 +119,7 @@ async def async_setup_entry(
         _LOGGER.info("Adding %s ZeptrionAirLight entities.", len(new_entities))
         async_add_entities(new_entities)
     else:
-        _LOGGER.info("No Zeptrion Air light entities to add.")
+        _LOGGER.info("No zeptrionAIR light entities to add.")
 
     leds = _async_smartfront_leds(entry, hub_serial)
     if leds:
@@ -137,7 +137,7 @@ async def async_setup_entry(
 
 
 class ZeptrionAirLight(LightEntity, RestoreEntity):
-    """Representation of a Zeptrion Air light."""
+    """Representation of a zeptrionAIR light."""
 
     def __init__(
         self,

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 @dataclass
 class ZeptrionAirData:
-    """Data for the ZeptrionAir integration."""
+    """Data for the zeptrionAIR integration."""
 
     client: ZeptrionAirApiClient
     coordinator: ZeptrionAirDataUpdateCoordinator
@@ -39,6 +39,6 @@ class ZeptrionAirData:
 
 @dataclass
 class ZeptrionAirConfigEntry(ConfigEntry):
-    """Typed ConfigEntry for Zeptrion Air."""
+    """Typed ConfigEntry for zeptrionAIR."""
     runtime_data: ZeptrionAirData | None = None
 

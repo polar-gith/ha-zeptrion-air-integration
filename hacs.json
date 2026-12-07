@@ -1,5 +1,5 @@
 {
-    "name": "Zeptrion Air Integration",
+    "name": "zeptrionAIR Integration",
     "hide_default_branch": true,
     "homeassistant": "2026.8.0",
     "render_readme": true

@@ -1,4 +1,4 @@
-"""Frontend support for the Zeptrion Air integration (blinds card)."""
+"""Frontend support for the zeptrionAIR integration (blinds card)."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ async def _async_ensure_lovelace_resource(hass: HomeAssistant) -> None:
 
     if not matches:
         await resources.async_create_item({"url": CARD_URL, "res_type": "module"})
-        _LOGGER.info("Added Zeptrion Air card to Lovelace resources")
+        _LOGGER.info("Added zeptrionAIR card to Lovelace resources")
         return
 
     # Keep the first entry, remove all duplicates.
@@ -78,7 +78,7 @@ async def _async_ensure_lovelace_resource(hass: HomeAssistant) -> None:
         try:
             await resources.async_delete_item(duplicate["id"])
             _LOGGER.info(
-                "Removed duplicate Zeptrion Air card resource %s", duplicate["id"]
+                "Removed duplicate zeptrionAIR card resource %s", duplicate["id"]
             )
         except Exception as e:  # noqa: BLE001
             _LOGGER.warning(
@@ -93,7 +93,7 @@ async def async_setup_frontend(hass: HomeAssistant, entry: ConfigEntry) -> None:
         return
     domain_data[_FRONTEND_SETUP_KEY] = True
 
-    _LOGGER.info("Setting up Zeptrion Air frontend")
+    _LOGGER.info("Setting up zeptrionAIR frontend")
     # Served as a static file: no blocking I/O in the event loop and the same
     # access rules as other frontend files.
     await hass.http.async_register_static_paths(

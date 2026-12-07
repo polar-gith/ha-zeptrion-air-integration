@@ -1,4 +1,4 @@
-# Zeptrion Air – details
+# zeptrionAIR – details
 
 Everything the [README](../README.md) leaves out: all entities and actions, how blinds, lights, scenes, wall keys, LEDs and Smartbuttons behave, options, the Feller API coverage and the quality checks.
 
@@ -62,9 +62,9 @@ features:
   - type: custom:zeptrion-air-scenes
 ```
 
-The feature presses the *Scene S1*–*S4* button of the tile's blind or light; if that button is disabled, it calls `blind_recall_s1`–`s4` (blinds) or `light_recall_scene` (lights) instead. The feature is offered for Zeptrion Air blinds and lights only. The older *Zeptrion Air Blinds Card* (`custom:zeptrion-air-blinds-card`) is **deprecated**: it still works in existing dashboards but will be removed in a future version; replace it by a tile card with this feature.
+The feature presses the *Scene S1*–*S4* button of the tile's blind or light; if that button is disabled, it calls `blind_recall_s1`–`s4` (blinds) or `light_recall_scene` (lights) instead. The feature is offered for zeptrionAIR blinds and lights only. The older *zeptrionAIR Blinds Card* (`custom:zeptrion-air-blinds-card`) is **deprecated**: it still works in existing dashboards but will be removed in a future version; replace it by a tile card with this feature.
 
-**Ready-made dashboard:** the dashboard strategy *Zeptrion Air* builds a dashboard from all Zeptrion Air blinds and lights, one view per floor and one section per area, with tiles for open/close, tilt, brightness and scenes. It is generated on every load, so new zApps and area changes show up without editing. Create a new dashboard, open its raw configuration editor and enter:
+**Ready-made dashboard:** the dashboard strategy *zeptrionAIR* builds a dashboard from all zeptrionAIR blinds and lights, one view per floor and one section per area, with tiles for open/close, tilt, brightness and scenes. It is generated on every load, so new zApps and area changes show up without editing. Create a new dashboard, open its raw configuration editor and enter:
 
 ```yaml
 strategy:
@@ -118,7 +118,7 @@ This goes beyond the Feller app: there, a front offers nine colours and four bri
 
 ## Smartbuttons
 
-Smartbuttons can be (re)programmed from Home Assistant, like with the zeptrion app: **Tools → Actions → Zeptrion Air: Program Smartbutton** (`zeptrion_air.program_smartbutton`). Choose the zApp that has the Smartbutton, the commands (blinds or lights of **any** zApp, e.g. `recall_s1`, `open`, `close`, `stop`, `toggle`, `on`, `off`, `move_close_5000`) and/or raw HTTP requests in the Feller format, then *Perform action*. The Smartbuttons blink; press the one to program within the wait time (default 60 s). A notification appears only if programming fails; a successful programming, or no press within the wait time (nothing changes), is written to the log.
+Smartbuttons can be (re)programmed from Home Assistant, like with the zeptrion app: **Tools → Actions → zeptrionAIR: Program Smartbutton** (`zeptrion_air.program_smartbutton`). Choose the zApp that has the Smartbutton, the commands (blinds or lights of **any** zApp, e.g. `recall_s1`, `open`, `close`, `stop`, `toggle`, `on`, `off`, `move_close_5000`) and/or raw HTTP requests in the Feller format, then *Perform action*. The Smartbuttons blink; press the one to program within the wait time (default 60 s). A notification appears only if programming fails; a successful programming, or no press within the wait time (nothing changes), is written to the log.
 
 - The programmed Smartbutton works directly between the zApps, also when Home Assistant is down.
 - The previous programme of that Smartbutton is replaced; it cannot be read back.
@@ -152,7 +152,7 @@ Requests and the WebSocket go to the zApp's last known IP address, so they need 
 
 ## Options (per hub)
 
-**Settings → Devices & services → Zeptrion Air → (hub) → Configure.** Changed travel times apply without a reload.
+**Settings → Devices & services → zeptrionAIR → (hub) → Configure.** Changed travel times apply without a reload.
 
 | Option | Default | |
 |---|---|---|

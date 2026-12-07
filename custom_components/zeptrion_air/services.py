@@ -213,7 +213,7 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
             persistent_notification.async_dismiss(hass, notification_id)
             return
         persistent_notification.async_create(
-            hass, message, title="Zeptrion Air: program Smartbutton", notification_id=notification_id
+            hass, message, title="zeptrionAIR: program Smartbutton", notification_id=notification_id
         )
 
     entry.async_create_background_task(hass, _run(), f"{DOMAIN} program smartbutton")

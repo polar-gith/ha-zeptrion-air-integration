@@ -41,7 +41,7 @@
     "abort": {
       "already_configured": "L'appareil est déjà configuré",
       "cannot_connect": "Échec de la connexion",
-      "not_zeptrion_device": "Pas un appareil Zeptrion Air",
+      "not_zeptrion_device": "Pas un appareil zeptrionAIR",
       "reconfigure_successful": "L'adresse a été modifiée.",
       "wrong_device": "Cette adresse appartient à un autre zApp (autre numéro de série)."
     }
@@ -49,7 +49,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Options Zeptrion Air",
+        "title": "Options zeptrionAIR",
         "data": {
           "step_duration_ms": "Durée d'un pas des stores (ms)",
           "travel_up_ch1": "Canal 1 : temps de montée (s)",
@@ -455,10 +455,10 @@
       "message": "{device} n'est pas un zApp chargé."
     },
     "not_a_zeptrion_entity": {
-      "message": "{entity_id} n'est ni un store ni une lumière Zeptrion Air."
+      "message": "{entity_id} n'est ni un store ni une lumière zeptrionAIR."
     },
     "nothing_selected": {
-      "message": "Aucun store ni aucune lumière Zeptrion Air sélectionné."
+      "message": "Aucun store ni aucune lumière zeptrionAIR sélectionné."
     },
     "setup_not_reachable": {
       "message": "{host} n'est pas joignable : {error}"

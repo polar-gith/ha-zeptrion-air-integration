@@ -1,4 +1,4 @@
-"""Zeptrion Air API Client.
+"""zeptrionAIR API Client.
 
 Request rules, following the zApp protocol notes of diaznet/zeptrionair-api
 (docs/protocol.md, sections 2 and 4):
@@ -64,7 +64,7 @@ def _url_host(address: str) -> str:
 
 
 class ZeptrionAirApiClient:
-    """Zeptrion Air API Client."""
+    """zeptrionAIR API Client."""
 
     def __init__(
         self,
