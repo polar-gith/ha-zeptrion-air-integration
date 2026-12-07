@@ -6,7 +6,6 @@ def build(src, out):
     im=Image.open(src).convert('RGBA'); px=im.load(); w,h=im.size
     red=lambda p: p[3]>40
     # find right wall x-range at a row above the script
-    ys=[y for y in range(h) if any(red(px[x,y]) for x in range(w-60,w))]
     # wall columns: scan row 340*h/550
     yw=int(h*0.62)
     wall=[x for x in range(w//2,w) if red(px[x,yw])]
