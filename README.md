@@ -1,11 +1,4 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/dark_banner.png">
-    <img src="docs/brand/banner.png" alt="zeptrionAir for Feller" width="480">
-  </picture>
-</p>
-
-# Zeptrion Air for Home Assistant
+# <img src="docs/brand/logo.png" alt="zeptrionAIR for Feller" height="80" align="middle"> zeptrionAIR for Home Assistant
 
 > **Development line.** This repository is the next version of [polar-gith/ha-zeptrion-air-integration](https://github.com/polar-gith/ha-zeptrion-air-integration), built on diaznet's [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) library. It is not in the Marketplace; once it has proven itself, it replaces the current version there. Same domain, entities and options, so switching back and forth keeps everything.
 
@@ -20,22 +13,20 @@
 [![Tests](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/tests.yml/badge.svg)](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/tests.yml)
 [![Validate](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/validate.yml/badge.svg)](https://github.com/polar-gith/ha-zeptrion-air-integration/actions/workflows/validate.yml)
 
-*An independent community integration for Feller zeptrionAIR.*
+*An independent community integration for Feller zeptrionAIR, not made or endorsed by Feller.*
 
 ---
 
 ## At a glance
 
-| | |
-|---|---|
-| 🪟 **Blinds** | Up, down, stop, position and slat angle, scenes S1–S4. Learns the travel times by itself. Venetian blinds, roller shutters and awnings. |
-| 💡 **Lights** | On, off and brightness for switches and dimmers, scenes S1–S4. |
-| 🔘 **Wall keys** | Every key on the wall can start an automation: pressed, pressed twice, held. |
-| ✨ **Smartbuttons** | Program them from Home Assistant. They keep working even when Home Assistant is down. |
-| 🎨 **Key LEDs** | Any colour and brightness, for example red while a window is open. |
-| 🌡️ **Sensors** | Temperature and light from the Smartfront, Wi-Fi signal of every zApp. |
-| 📋 **Dashboard** | A ready-made dashboard with all blinds and lights, by floor and room. |
-| 🌍 **Languages** | English, German, French and Italian. |
+- 🪟 **Blinds** – up, down, stop, position and slat angle, scenes S1–S4; learns the travel times by itself (venetian blinds, roller shutters, awnings)
+- 💡 **Lights** – on, off and brightness for switches and dimmers, scenes S1–S4
+- 🔘 **Wall keys** – every key on the wall can start an automation: pressed, pressed twice, held
+- ✨ **Smartbuttons** – program them from Home Assistant; they keep working even when Home Assistant is down
+- 🎨 **Key LEDs** – any colour and brightness, for example red while a window is open
+- 🌡️ **Sensors** – temperature and light from the Smartfront, Wi-Fi signal of every zApp
+- 📋 **Dashboard** – ready-made, with all blinds and lights by floor and room
+- 🌍 **Languages** – English, German, French and Italian
 
 Everything stays in your home network. Changes at the wall show up in Home Assistant instantly.
 
@@ -46,7 +37,7 @@ Everything stays in your home network. Changes at the wall show up in Home Assis
 Requires Home Assistant 2026.8 or newer (2026.12 for the new key triggers).
 
 <!-- ha-marketplace:exclude-start -->
-1. **Install:** click the button above, or open **Settings → Marketplace** in Home Assistant (HACS on 2026.10 and older), search for *Zeptrion Air* and install it.
+1. **Install:** click the button above, or open **Settings → Marketplace** in Home Assistant (HACS on 2026.10 and older), search for *zeptrionAIR* and install it.
 2. **Restart** Home Assistant.
 <!-- ha-marketplace:exclude-end -->
 3. **Confirm your zApps:** they are found automatically. Accept them under **Settings → Devices & services**.
@@ -57,7 +48,7 @@ That's it. 🎉
 > **Tip:** update the zApps to the latest firmware first, in Feller's zeptrion app under **Configuration → Verify and update firmware**.
 
 <details>
-<summary><b>Coming from another Zeptrion Air integration?</b></summary>
+<summary><b>Coming from another zeptrionAIR integration?</b></summary>
 
 From heldchen, alternize or a fork of it: remove it in the Marketplace (HACS), install this one and restart. Your devices, entities and settings are kept.
 
@@ -129,7 +120,7 @@ All details: [Wall keys](docs/details.md#wall-keys-smartfront)
 
 ### ✨ Smartbuttons
 
-Smartbuttons send commands straight to other zApps, for example "all blinds downstairs to S1". Program them from Home Assistant: **Developer tools → Actions → Zeptrion Air: Program Smartbutton**. Choose what it should do, press *Perform action*, then press the blinking key.
+Smartbuttons send commands straight to other zApps, for example "all blinds downstairs to S1". Program them from Home Assistant: **Developer tools → Actions → zeptrionAIR: Program Smartbutton**. Choose what it should do, press *Perform action*, then press the blinking key.
 
 They keep working even when Home Assistant is down, and Home Assistant follows what they do.
 
@@ -196,7 +187,7 @@ You get one view per floor and one section per room, with every blind and light.
   ```
 
 - To change the ready-made dashboard by hand, choose *Take control* in its menu.
-- The old *Zeptrion Air Blinds Card* is deprecated. Replace it by a tile card with the scenes feature.
+- The old *zeptrionAIR Blinds Card* is deprecated. Replace it by a tile card with the scenes feature.
 
 All details: [Dashboard cards](docs/details.md#dashboard-cards)
 
@@ -232,11 +223,11 @@ All details: [Dashboard cards](docs/details.md#dashboard-cards)
 | Entities unavailable | Check the zApp's *Wi-Fi signal* sensor and press *Reconnect*. |
 | Blind position wrong | Press *Calibrate* once. |
 | Scenes feature missing in the dashboard | Reload the browser page. |
-| Something else | Open an [issue](https://github.com/polar-gith/ha-zeptrion-air-integration/issues/new/choose) and attach the diagnostics: **Settings → Devices & services → Zeptrion Air → ⋮ → Download diagnostics**. |
+| Something else | Open an [issue](https://github.com/polar-gith/ha-zeptrion-air-integration/issues/new/choose) and attach the diagnostics: **Settings → Devices & services → zeptrionAIR → ⋮ → Download diagnostics**. |
 
 ## Remove
 
-Delete every zApp under **Settings → Devices & services → Zeptrion Air**, remove the integration in the Marketplace and restart Home Assistant.
+Delete every zApp under **Settings → Devices & services → zeptrionAIR**, remove the integration in the Marketplace and restart Home Assistant.
 
 ---
 

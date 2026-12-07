@@ -41,7 +41,7 @@
     "abort": {
       "already_configured": "Il dispositivo è già configurato",
       "cannot_connect": "Connessione non riuscita",
-      "not_zeptrion_device": "Non è un dispositivo Zeptrion Air",
+      "not_zeptrion_device": "Non è un dispositivo zeptrionAIR",
       "reconfigure_successful": "L'indirizzo è stato modificato.",
       "wrong_device": "Questo indirizzo appartiene a un altro zApp (numero di serie diverso)."
     }
@@ -49,7 +49,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Opzioni Zeptrion Air",
+        "title": "Opzioni zeptrionAIR",
         "data": {
           "step_duration_ms": "Durata di un passo delle tende (ms)",
           "travel_up_ch1": "Canale 1: tempo di salita (s)",
@@ -455,10 +455,10 @@
       "message": "{device} non è uno zApp caricato."
     },
     "not_a_zeptrion_entity": {
-      "message": "{entity_id} non è una tenda né una luce Zeptrion Air."
+      "message": "{entity_id} non è una tenda né una luce zeptrionAIR."
     },
     "nothing_selected": {
-      "message": "Nessuna tenda o luce Zeptrion Air selezionata."
+      "message": "Nessuna tenda o luce zeptrionAIR selezionata."
     },
     "setup_not_reachable": {
       "message": "{host} non è raggiungibile: {error}"

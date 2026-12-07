@@ -1,1 +1,1 @@
-"""Tests for the Zeptrion Air integration."""
+"""Tests for the zeptrionAIR integration."""

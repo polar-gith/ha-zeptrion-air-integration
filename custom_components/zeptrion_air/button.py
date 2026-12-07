@@ -70,13 +70,13 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Zeptrion Air button entities from a config entry."""
-    _LOGGER.info("Setting up Zeptrion Air button entities.")
+    """Set up zeptrionAIR button entities from a config entry."""
+    _LOGGER.info("Setting up zeptrionAIR button entities.")
     # Prepared by async_setup_entry in __init__.py before the platforms are forwarded
     platform_data: dict[str, Any] = hass.data[DOMAIN][entry.entry_id]
 
     identified_channels_list: list[dict[str, Any]] = platform_data.get("identified_channels", [])
-    hub_entry_title: str = platform_data.get("entry_title", "Zeptrion Air Hub")
+    hub_entry_title: str = platform_data.get("entry_title", "zeptrionAIR Hub")
     hub_serial: str = platform_data["hub_serial"]
 
     new_entities: list[ZeptrionAirActionButton] = []
@@ -125,7 +125,7 @@ async def async_setup_entry(
     async_add_entities(new_entities)
 
 class ZeptrionAirActionButton(ButtonEntity):
-    """Representation of a Zeptrion Air action button for a cover channel."""
+    """Representation of a zeptrionAIR action button for a cover channel."""
 
     _attr_should_poll = False
 
@@ -141,7 +141,7 @@ class ZeptrionAirActionButton(ButtonEntity):
         action_type_slug: str,
         scene: int = 0,
     ) -> None:
-        """Initialize the Zeptrion Air action button."""
+        """Initialize the zeptrionAIR action button."""
         self.config_entry: ConfigEntry = config_entry
         self._hub_serial: str = hub_serial
         self._hub_entry_title: str = hub_entry_title

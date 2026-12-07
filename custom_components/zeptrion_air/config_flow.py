@@ -1,4 +1,4 @@
-"""Adds config flow for Zeptrion Air."""
+"""Adds config flow for zeptrionAIR."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ from .const import (
 
 
 class ZeptrionAirConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Config flow for Zeptrion Air."""
+    """Config flow for zeptrionAIR."""
 
     VERSION: int = 1
     MINOR_VERSION: int = 4
@@ -64,7 +64,7 @@ class ZeptrionAirConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     discovery_info: dict[str, Any]
 
     def __init__(self) -> None:
-        """Initialize the Zeptrion Air config flow."""
+        """Initialize the zeptrionAIR config flow."""
         self.discovery_info = {} 
 
     async def async_step_user(
@@ -127,7 +127,7 @@ class ZeptrionAirConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> config_entries.ConfigFlowResult:
-        """Prepare configuration for a discovered Zeptrion Air device."""
+        """Prepare configuration for a discovered zeptrionAIR device."""
         
         hostname: str = discovery_info.hostname[:-1] if discovery_info.hostname.endswith('.') else discovery_info.hostname
         if not hostname.lower().startswith("zapp-"):
@@ -335,7 +335,7 @@ def _looks_like_ip(host: str) -> bool:
 
 # Options Flow Handler
 class ZeptrionAirOptionsFlowHandler(config_entries.OptionsFlow):
-    """Handle Zeptrion Air options."""
+    """Handle zeptrionAIR options."""
 
     # Home Assistant sets self.config_entry itself (read-only property in
     # current releases); assigning it in __init__ raises AttributeError.

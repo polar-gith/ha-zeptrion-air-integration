@@ -62,7 +62,7 @@ class ZeptrionAirBlindsCard extends HTMLElement {
     if (!window.__zeptrionAirBlindsCardWarned) {
       window.__zeptrionAirBlindsCardWarned = true;
       console.warn(
-        'Zeptrion Air Blinds Card is deprecated and will be removed in a future version. ' +
+        'zeptrionAIR Blinds Card is deprecated and will be removed in a future version. ' +
           'Use a tile card with the feature "Zeptrion scenes S1–S4" (custom:zeptrion-air-scenes).'
       );
     }
@@ -368,13 +368,13 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((card) => card.type === 'zeptrion-air-blinds-card')) {
   window.customCards.push({
     type: 'zeptrion-air-blinds-card',
-    name: 'Zeptrion Air Blinds Card (deprecated)',
+    name: 'zeptrionAIR Blinds Card (deprecated)',
     description: 'Deprecated: use a tile card with the feature "Zeptrion scenes S1–S4". Kept for existing dashboards.'
   });
 }
 
 // ---------------------------------------------------------------------------
-// Tile card feature "Zeptrion scenes S1–S4" for Zeptrion Air blinds and lights.
+// Tile card feature "Zeptrion scenes S1–S4" for zeptrionAIR blinds and lights.
 //
 //   type: tile
 //   entity: cover.living_room_blind
@@ -505,7 +505,7 @@ if (!customElements.get('zeptrion-air-scenes')) {
 }
 
 // ---------------------------------------------------------------------------
-// Dashboard strategy "Zeptrion Air": builds a dashboard from all Zeptrion Air
+// Dashboard strategy "zeptrionAIR": builds a dashboard from all zeptrionAIR
 // blinds and lights, one view per floor, one section per area.
 //
 //   strategy:
@@ -519,10 +519,10 @@ const ZEPTRION_COVER_OPEN_CLOSE = 1 | 2; // OPEN | CLOSE
 
 // Texts of the generated dashboard, by the user's language (English otherwise).
 const ZEPTRION_DASHBOARD_TEXTS = {
-  en: { other: 'Other', empty: 'No Zeptrion Air blinds or lights found.' },
-  de: { other: 'Weitere', empty: 'Keine Zeptrion-Air-Storen oder -Lichter gefunden.' },
-  fr: { other: 'Autres', empty: 'Aucun store ni aucune lumière Zeptrion Air trouvé.' },
-  it: { other: 'Altri', empty: 'Nessuna tenda o luce Zeptrion Air trovata.' },
+  en: { other: 'Other', empty: 'No zeptrionAIR blinds or lights found.' },
+  de: { other: 'Weitere', empty: 'Keine zeptrionAIR-Storen oder -Lichter gefunden.' },
+  fr: { other: 'Autres', empty: 'Aucun store ni aucune lumière zeptrionAIR trouvé.' },
+  it: { other: 'Altri', empty: 'Nessuna tenda o luce zeptrionAIR trovata.' },
 };
 
 function zeptrionDashboardText(hass, key) {
@@ -577,8 +577,8 @@ class ZeptrionAirDashboardStrategy extends HTMLElement {
     }
     if (!groups.size) {
       return {
-        title: 'Zeptrion Air',
-        views: [{ title: 'Zeptrion Air', cards: [{ type: 'markdown', content: zeptrionDashboardText(hass, 'empty') }] }],
+        title: 'zeptrionAIR',
+        views: [{ title: 'zeptrionAIR', cards: [{ type: 'markdown', content: zeptrionDashboardText(hass, 'empty') }] }],
       };
     }
 
@@ -611,7 +611,7 @@ class ZeptrionAirDashboardStrategy extends HTMLElement {
     const areaName = (id) => (areas[id] ? areas[id].name : '￿');
     const views = floorIds.map((floorId) => {
       const floor = floors[floorId];
-      const title = floor ? floor.name : floorIds.length > 1 ? zeptrionDashboardText(hass, 'other') : 'Zeptrion Air';
+      const title = floor ? floor.name : floorIds.length > 1 ? zeptrionDashboardText(hass, 'other') : 'zeptrionAIR';
       return {
         title,
         path: floor ? `floor-${floorId}` : 'other',
@@ -621,7 +621,7 @@ class ZeptrionAirDashboardStrategy extends HTMLElement {
         sections: byFloor.get(floorId).sort((a, b) => areaName(a).localeCompare(areaName(b))).map(section),
       };
     });
-    return { title: 'Zeptrion Air', views };
+    return { title: 'zeptrionAIR', views };
   }
 }
 
@@ -631,7 +631,7 @@ if (!customElements.get('ll-strategy-dashboard-zeptrion-air')) {
   window.customStrategies.push({
     type: 'zeptrion-air',
     strategyType: 'dashboard',
-    name: 'Zeptrion Air',
-    description: 'All Zeptrion Air blinds and lights, one view per floor, one section per area.',
+    name: 'zeptrionAIR',
+    description: 'All zeptrionAIR blinds and lights, one view per floor, one section per area.',
   });
 }
