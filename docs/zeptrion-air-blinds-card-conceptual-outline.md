@@ -1,6 +1,6 @@
 # Conceptual Outline: `zeptrion-air-blinds-card.js`
 
-This document provides a conceptual outline for a custom Home Assistant Lovelace card designed to control Zeptrion Air blinds. It is intended as a starting point for a frontend developer familiar with JavaScript, LitElement, and Home Assistant custom card development.
+This document provides a conceptual outline for a custom Home Assistant Lovelace card designed to control zeptrionAIR blinds. It is intended as a starting point for a frontend developer familiar with JavaScript, LitElement, and Home Assistant custom card development.
 
 ## 1. Card Name and Registration (Conceptual)
 
@@ -10,7 +10,7 @@ This document provides a conceptual outline for a custom Home Assistant Lovelace
 
 ## 2. Configuration (`setConfig(config)`)
 
-The card would primarily need the `entity_id` of the Zeptrion Air cover entity.
+The card would primarily need the `entity_id` of the zeptrionAIR cover entity.
 
 *   `config.entity`: (String, required) The entity ID of the `cover` entity (e.g., `cover.zapp_12345_ch1_blinds`).
     *   Error handling if `entity` is not provided or is not a cover entity.

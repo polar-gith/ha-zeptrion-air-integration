@@ -1,4 +1,4 @@
-"""Cover platform for Zeptrion Air."""
+"""Cover platform for zeptrionAIR."""
 from __future__ import annotations
 
 import asyncio
@@ -107,7 +107,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> bool:
-    """Set up Zeptrion Air cover entities from a config entry."""
+    """Set up zeptrionAIR cover entities from a config entry."""
     # Prepared by async_setup_entry in __init__.py before the platforms are forwarded
     platform_data: dict[str, Any] = hass.data[DOMAIN][entry.entry_id]
 
@@ -175,7 +175,7 @@ async def async_setup_entry(
             if area := suggested_area_for_channel(channel_info_dict):
                 blind_device_info["suggested_area"] = area
             panel_type_string: str = panel_type_mapping.get(channel_cat, "Unknown Panel")
-            blind_device_info["model"] = f"Zeptrion Air Channel {channel_id} - {panel_type_string}"
+            blind_device_info["model"] = f"zeptrionAIR Channel {channel_id} - {panel_type_string}"
 
             new_entities.append(
                 ZeptrionAirBlind(
@@ -195,7 +195,7 @@ async def async_setup_entry(
         _LOGGER.info("Adding %s ZeptrionAirBlind cover entities.", len(new_entities))
         async_add_entities(new_entities)
     else:
-        _LOGGER.info("No Zeptrion Air cover entities to add.")
+        _LOGGER.info("No zeptrionAIR cover entities to add.")
 
     # Entity services are registered once per platform during setup. Doing it in
     # async_added_to_hass fails when an entity is re-added outside platform
@@ -233,7 +233,7 @@ async def async_setup_entry(
 
 
 class ZeptrionAirBlind(CoverEntity, RestoreEntity):
-    """Representation of a Zeptrion Air Blind.
+    """Representation of a zeptrionAIR Blind.
 
     Direction comes from Home Assistant commands and Smartfront wall keys; with
     travel times configured (options, full runs or the calibration run) the position
@@ -251,7 +251,7 @@ class ZeptrionAirBlind(CoverEntity, RestoreEntity):
         entity_base_slug: str,
         category: int | None = None,
     ) -> None:
-        """Initialize the Zeptrion Air blind."""
+        """Initialize the zeptrionAIR blind."""
         self.config_entry: ConfigEntry = config_entry
         self._channel_id: int = channel_id
         self._category = category  # 6: set up as awning in the zApp

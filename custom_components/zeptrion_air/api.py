@@ -1,4 +1,4 @@
-"""Zeptrion Air API client on diaznet's zeptrionair-api library.
+"""zeptrionAIR API client on diaznet's zeptrionair-api library.
 
 The library (bundled in ``zeptrionair_api/``) does the talking, following its
 protocol notes (docs/protocol.md):
@@ -68,7 +68,7 @@ def _url_host(address: str) -> str:
 
 
 class ZeptrionAirApiClient:
-    """Zeptrion Air API client on top of diaznet's zeptrionair-api library.
+    """zeptrionAIR API client on top of diaznet's zeptrionair-api library.
 
     The library's ``ZeptrionDevice`` does the talking: both addresses, a fresh
     connection per request, retries of reads and the one safe resend of a

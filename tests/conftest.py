@@ -1,4 +1,4 @@
-"""Fixtures for Zeptrion Air tests."""
+"""Fixtures for zeptrionAIR tests."""
 
 from __future__ import annotations
 

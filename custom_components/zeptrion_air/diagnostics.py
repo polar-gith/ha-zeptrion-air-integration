@@ -1,4 +1,4 @@
-"""Diagnostics download for Zeptrion Air (host, serial and names redacted)."""
+"""Diagnostics download for zeptrionAIR (host, serial and names redacted)."""
 
 from __future__ import annotations
 

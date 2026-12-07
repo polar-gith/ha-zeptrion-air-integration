@@ -1,5 +1,5 @@
 """
-Custom integration to integrate Zeptrion Air devices with Home Assistant.
+Custom integration to integrate zeptrionAIR devices with Home Assistant.
 
 For more details about this integration, please refer to
 https://github.com/polar-gith/ha-zeptrion-air-integration
@@ -105,7 +105,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> bool:
-    """Set up the Zeptrion Air Hub from a config entry."""
+    """Set up the zeptrionAIR Hub from a config entry."""
 
     hostname: str = entry.data[CONF_HOSTNAME] 
     api_client: ZeptrionAirApiClient = ZeptrionAirApiClient(
@@ -155,7 +155,7 @@ async def async_setup_entry(
         entry.runtime_data = None
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="setup_not_reachable", translation_placeholders={"host": hostname, "error": str(e)}) from e
     except Exception as e:
-        LOGGER.error("Unexpected error setting up Zeptrion Air device %s: %s", hostname, e)
+        LOGGER.error("Unexpected error setting up zeptrionAIR device %s: %s", hostname, e)
         entry.runtime_data = None
         return False
 
@@ -175,7 +175,7 @@ async def async_setup_entry(
             "Config entry's unique ID ('%s') does not match the device's current serial number ('%s') obtained from the API. The integration will use the API-provided serial number ('%s') for device registration and identification. This might occur if the device hardware was changed or for older configurations.", entry.unique_id, serial_number, serial_number
         )
 
-    model: str = zrap_id_data.get('type', 'Zeptrion Air Device')
+    model: str = zrap_id_data.get('type', 'zeptrionAIR Device')
     hub_name: str = entry.title or hostname.replace('.local', '') 
 
     hub_device_info_identifiers: set[tuple[str, str]] = {(DOMAIN, serial_number)}
@@ -376,7 +376,7 @@ async def async_setup_entry(
 
     _async_start_event_stream(hass, entry, api_client, serial_number)
     
-    LOGGER.info("Zeptrion Air integration setup successfully completed for %s.", entry.title)
+    LOGGER.info("zeptrionAIR integration setup successfully completed for %s.", entry.title)
     return True
 
 
