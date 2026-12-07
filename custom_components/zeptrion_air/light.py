@@ -163,7 +163,6 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
         self._attr_is_on = False
         self._attr_brightness = 255 if is_dimmer else None
         self._last_nonzero_brightness = 255
-        self._pending_refresh_task: asyncio.Task[None] | None = None
         # Scenes S1-S4 as stored through Home Assistant: 0 = off, else the
         # brightness (255 for switches). The zApp keeps the real scene; this
         # only lets a recall show the stored brightness (the zApp reports 100).
@@ -269,23 +268,8 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
         except (TypeError, ValueError):
             return DIMMER_FULL_TRAVEL_MS
 
-    def _schedule_refresh(self, delay: float) -> None:
-        """Schedule a delayed refresh from scan endpoint."""
-        if self.hass is None:
-            return
-
-        if self._pending_refresh_task and not self._pending_refresh_task.done():
-            self._pending_refresh_task.cancel()
-
-        self._pending_refresh_task = self.hass.async_create_task(
-            self._async_refresh_from_scan(delay)
-        )
-
     async def async_update(self) -> None:
         """Poll the channel state (called by Home Assistant every SCAN_INTERVAL)."""
-        if self._pending_refresh_task and not self._pending_refresh_task.done():
-            # A refresh after a command is pending; let it set the state.
-            return
         await self._async_refresh_from_scan(write_state=False)
 
     async def async_added_to_hass(self) -> None:
@@ -385,7 +369,6 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
             )
         except (ZeptrionAirApiClientCommunicationError, ZeptrionAirApiClientError) as e:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="light_recall_scene_failed", translation_placeholders={"entity": self._display_name, "scene": str(scene), "error": str(e)}) from e
-        self._schedule_refresh(0.35 + (self._dim_time_ms / 1000 if self._is_dimmer else 0))
 
     async def async_handle_websocket_message(self, event: Event) -> None:
         """Handle websocket events for this light."""
@@ -436,17 +419,11 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
 
                 await client.async_channel_set_brightness(self._channel_id, brightness, self._dim_time_ms)
 
-                # Refresh only ON/OFF state afterwards (not brightness)
-                refresh_delay = 0.35 + (
-                    (255 - brightness) / 255 * (self._dim_time_ms / 1000)
-                )
-                self._schedule_refresh(refresh_delay)
             else:
                 self._attr_is_on = True
                 self.async_write_ha_state()
 
                 await client.async_channel_on(self._channel_id)
-                self._schedule_refresh(0.3)
 
         except (ZeptrionAirApiClientCommunicationError, ZeptrionAirApiClientError) as e:
             _LOGGER.error(
@@ -471,7 +448,6 @@ class ZeptrionAirLight(LightEntity, RestoreEntity):
             self.async_write_ha_state()
 
             await client.async_channel_off(self._channel_id)
-            self._schedule_refresh(0.3)
 
         except (ZeptrionAirApiClientCommunicationError, ZeptrionAirApiClientError) as e:
             _LOGGER.error(
