@@ -8,6 +8,7 @@ All notable changes to this integration. Versions follow Home Assistant style (`
 - Spelling: zeptrionAIR everywhere, including the integration's name in Home Assistant and the Marketplace.
 - New logo and icon: the house with the light bulb, with "zeptrionAIR – for Feller" in a plain typeface instead of the Feller signature. The radio-wave logo is kept in `docs/brand/waves/`, the original logo in `docs/brand/previous/`.
 - README: the overview at the top is a list.
+- README: small logo next to the title; independence note "An independent community integration for Feller zeptrionAIR, not made or endorsed by Feller."; the tested installation is described without counts.
 
 ## 2026.12.3 – 2026-12-05
 
