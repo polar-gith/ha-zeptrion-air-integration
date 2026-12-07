@@ -169,6 +169,10 @@ class EventStream:
             device.use_other_host(device.host)
             raise _DisconnectedError("cannot connect WebSocket") from err
 
+        # Listen for commands from the start, so one sent while the caller is still
+        # handling the first events is checked too.
+        self._check_at = None
+        device.add_command_listener(self._command_sent)
         try:
             self._tracker.reset()
             yield ConnectionEvent(True, "websocket")
@@ -176,9 +180,7 @@ class EventStream:
                 yield update
             loop = asyncio.get_running_loop()
             resync_at: float | None = None
-            self._check_at = None
             idle_since = loop.time()
-            device.add_command_listener(self._command_sent)
             while True:
                 now = loop.time()
                 due = [idle_since + self._liveness]
@@ -199,7 +201,9 @@ class EventStream:
                         for update in updates:
                             yield update
                         if updates and self._frames == frames_before:
-                            raise _DisconnectedError("no frame reported a change after a command")
+                            raise _DisconnectedError(
+                                "no frame reported a change after a command"
+                            ) from None
                     if resync_at is not None and now >= resync_at:
                         resync_at = None
                         for update in await self._resync():
