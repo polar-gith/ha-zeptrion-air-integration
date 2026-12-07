@@ -66,7 +66,7 @@ UNAVAILABLE_GRACE_S: float = 60.0
 # A zApp that switches several channels with one request (e.g. a Smartbutton
 # programme) does not always send eid1 for every channel.
 RESYNC_AFTER_CHANGE_S: float = 1.5
-# Reconnect backoff with +/-20 % jitter, so 17 zApps do not reconnect in lockstep.
+# Reconnect backoff with +/-20 % jitter, so many zApps do not reconnect in lockstep.
 RECONNECT_BACKOFF_MIN_S: float = 1.0
 RECONNECT_BACKOFF_MAX_S: float = 60.0
 # The zApp web server is small: at most this many HTTP requests per device at once.
