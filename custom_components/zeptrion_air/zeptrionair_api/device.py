@@ -260,8 +260,6 @@ class ZeptrionDevice:
             ) as response:
                 body = await response.text(errors="replace")
                 status = response.status
-                if method == "POST":
-                    _LOGGER.debug("%s: %s %s %s -> %s %s", self.host, method, path, data, status, body[:200])
         except TimeoutError as err:
             raise ZeptrionTimeoutError(f"timeout talking to {self.host} ({path})") from err
         except aiohttp.ClientConnectorError as err:
