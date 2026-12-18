@@ -24,7 +24,6 @@ from .api import (
     CHDES_TEXT_BYTES,
     ZeptrionAirApiClientError,
     ZeptrionAirApiClientNotFoundError,
-    compact_smartbutton_requests,
     truncate_utf8,
 )
 from .const import (
@@ -159,7 +158,7 @@ async def _async_program_smartbutton(hass: HomeAssistant, call: ServiceCall) -> 
     ]
     requests += [dict(r) for r in call.data.get("requests", [])]
     try:
-        compact_smartbutton_requests(requests)  # size check before anything blinks
+        runtime.client.check_smartbutton_programme(requests)  # before anything blinks
     except ValueError as err:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="smartbutton_invalid", translation_placeholders={"error": str(err)}) from err
     wait = int(call.data["wait"])

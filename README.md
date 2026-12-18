@@ -126,7 +126,7 @@ They keep working even when Home Assistant is down, and Home Assistant follows w
 <summary><b>Advanced: remembering existing Smartbuttons, limits, example</b></summary>
 
 - **Remember Smartbutton** enters what an existing Smartbutton already does, without reprogramming it. Home Assistant then shows the right position and direction when it is pressed.
-- A Smartbutton holds about three to six commands (about 560 bytes). For more, leave it as it is and use its press as an automation trigger.
+- A Smartbutton holds about three to six commands (at most 730 bytes per programme). For more, leave it as it is and use its press as an automation trigger.
 - Commands: `open`, `close`, `stop`, `recall_s1`–`recall_s4`, `on`, `off`, `toggle`, timed moves like `move_close_5000`.
 
   ```yaml
@@ -236,7 +236,7 @@ Delete every zApp under **Settings → Devices & services → zeptrionAIR**, rem
 <details>
 <summary><b>Credits and license</b></summary>
 
-Based on [alternize/ha-zeptrion-air-integration](https://github.com/alternize/ha-zeptrion-air-integration) by [alternize](https://github.com/alternize); maintained and developed independently by [polar-gith](https://github.com/polar-gith). Connection handling, command rules, Smartfront key decoding, sensors and DHCP discovery build on the work of [Jeremy Diaz (diaznet)](https://github.com/diaznet): [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) and [ha-zeptrionair](https://github.com/diaznet/ha-zeptrionair) (MIT).
+Based on [alternize/ha-zeptrion-air-integration](https://github.com/alternize/ha-zeptrion-air-integration) by [alternize](https://github.com/alternize); maintained and developed independently by [polar-gith](https://github.com/polar-gith). Talks to the zApps through [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) by [Jeremy Diaz (diaznet)](https://github.com/diaznet) (MIT), bundled in `custom_components/zeptrion_air/zeptrionair_api/`.
 
 MIT, see [LICENSE](LICENSE). "Home Assistant" is a project of the Open Home Foundation; "Feller", "zeptrion" and "zeptrionAIR" are trademarks of Feller AG. This project is affiliated with neither.
 

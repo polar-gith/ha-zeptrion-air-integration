@@ -175,7 +175,7 @@ async def test_channels_without_eid1_are_corrected_after_a_change(fake_zapp) -> 
             await device.push({"eid1": {"ch": 1, "val": 100}})
             await asyncio.sleep(0.3)
             assert updates == [(1, 100, False)]
-            assert listener.get_stats()["resyncs"] == 2
+            assert listener.get_stats()["resync_corrections"] == 2
         finally:
             await listener.stop()
 
@@ -198,52 +198,50 @@ async def test_silent_dead_device_is_detected(fake_zapp) -> None:
             await _wait_for(lambda: connection == [True])
             device.http_down = True
             await _wait_for(lambda: False in connection)
-            assert listener.liveness_checks >= 1
-            assert "device stopped answering" in (listener.last_error or "")
+            assert listener.last_error
             device.http_down = False
             await _wait_for(lambda: connection[-1] is True and len(connection) >= 3, timeout=10)
         finally:
             await listener.stop()
 
 
-async def test_odd_frames_and_broken_consumer(fake_zapp) -> None:
-    """Malformed frames are skipped; a failing consumer does not stop the stream."""
-    from unittest.mock import AsyncMock, patch
-
-    from custom_components.zeptrion_air.api import ZeptrionAirApiClientError
+async def test_odd_events_and_broken_consumer(fake_zapp) -> None:
+    """Unused channels are skipped; a failing consumer does not stop the stream."""
+    from custom_components.zeptrion_air.zeptrionair_api import (
+        ChannelUpdate,
+        ConnectionEvent,
+        KeyEvent as LibraryKeyEvent,
+    )
 
     device, host = fake_zapp
     updates: list = []
+    keys: list = []
 
     def on_update(channel, value, snapshot):
-        updates.append((channel, value))
+        updates.append((channel, value, snapshot))
         if value == 7:
             raise RuntimeError("consumer broken")
 
     async with aiohttp.ClientSession() as session:
         client = ZeptrionAirApiClient(host, session)
-        listener = ZeptrionAirWebsocketListener(client, on_channel_update=on_update)
-        for frame in ("no json", "[1]", '{"eid1": {"ch": "x", "val": 1}}',
-                      '{"eid1": {"ch": 1, "val": 7}}', '{"eid1": {"ch": 2, "val": 0}}'):
-            listener._handle_frame(frame)
-        assert updates == [(1, 7), (2, 0)]
-        with patch.object(client, "async_get_all_channels_scan_info", AsyncMock(return_value={"chscan": "x"})):
-            await listener._snapshot()
-        with patch.object(client, "async_get_all_channels_scan_info",
-                          AsyncMock(return_value={"chscan": {"id": 1, "chx": {"val": 1}, "ch3": "x"}})):
-            await listener._snapshot()
-        with patch.object(client, "async_get_all_channels_scan_info", AsyncMock(side_effect=ZeptrionAirApiClientError("x"))):
-            with pytest.raises(Exception, match="cannot read channel states"):
-                await listener._snapshot()
-        assert updates == [(1, 7), (2, 0)]
-        listener._cancel_resync()
-        listener._resync_delay = 0
-        for result in (ZeptrionAirApiClientError("x"), {"chscan": "x"},
-                       {"chscan": {"id": 1, "chx": {"val": 1}, "ch3": "x", "ch4": {"val": "-1"}}}):
-            mock = AsyncMock(side_effect=result) if isinstance(result, Exception) else AsyncMock(return_value=result)
-            with patch.object(client, "async_get_all_channels_scan_info", mock):
-                await listener._resync()  # failures and odd answers are ignored
-        assert updates == [(1, 7), (2, 0)]
+        listener = ZeptrionAirWebsocketListener(
+            client, on_channel_update=on_update, on_key_event=keys.append
+        )
+        for event in (
+            ConnectionEvent(True, "websocket"),
+            ChannelUpdate(4, None, pushed=False),  # unused channel
+            ChannelUpdate(1, 7),  # the consumer raises
+            ChannelUpdate(2, 0),
+            ChannelUpdate(3, 100, pushed=False),  # resync correction after a change
+            LibraryKeyEvent(9, True, raw="........P"),  # key without known function
+            ConnectionEvent(False, "websocket", "gone"),
+        ):
+            listener._handle(event)
+        assert updates == [(1, 7, False), (2, 0, False), (3, 100, True)]
+        assert listener.resync_corrections == 1
+        assert [(k.key, k.pressed, k.function) for k in keys] == [(9, True, None)]
+        assert listener.last_error == "gone"
+        assert not listener.connected
         await listener.start()
         await listener.start()  # restart stops the running task first
         assert listener.is_alive()

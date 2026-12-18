@@ -28,10 +28,8 @@
   "documentation": "https://github.com/polar-gith/ha-zeptrion-air-integration",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/polar-gith/ha-zeptrion-air-integration/issues",
-  "requirements": [
-    "xmltodict>=0.13.0"
-  ],
-  "version": "2026.12.4",
+  "requirements": [],
+  "version": "2026.12.5",
   "zeroconf": [
     "_zapp._tcp.local.",
     {
