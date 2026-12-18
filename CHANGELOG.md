@@ -2,16 +2,22 @@
 
 All notable changes to this integration. Versions follow Home Assistant style (`YEAR.MONTH.PATCH`); every version is a [GitHub release](https://github.com/polar-gith/ha-zeptrion-air-integration/releases) and installable through HACS.
 
-## next (development line)
+## 2026.12.5 – unreleased
 
 - The integration talks to the zApps through diaznet's library [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) (0.2.1 plus the changes proposed to it: fallback addresses, a fresh connection per request, the safe resend of repeatable commands, the resync after a change, the tolerant liveness check, `ChannelUpdate.pushed`). It is bundled in `zeptrionair_api/` so that it cannot clash with another installed version; once the changes are released, it becomes a normal requirement.
 - Requests, the event stream and all reads (identification, channels, values, MAC, Wi-Fi signal, Smartfront, sensors, LEDs) and all commands run on the library; entities, options and behaviour are unchanged. `xmltodict` is no longer needed. Key functions (`btfu`) are decoded by the library. Smartbutton programming runs on the library too: it finds the programming path (`/zapi/smartbt`, or `/zapi/smartfront` as named in Feller's document), merges and compacts the programme and checks its size against the zApp's 730-byte limit before anything blinks.
+- Event stream: after a command and while idle, all channels are read again; a WebSocket that has gone silent is reconnected.
 - Diagnostics: the counters `liveness_checks` and `resyncs` are gone (the library keeps them internal).
 - Credits: the integration now uses diaznet's library instead of following his code.
-- Notifications only for real errors: a finished blind calibration, a scene hint and the Smartbutton prompt are written to the log instead; a failed calibration or Smartbutton programming still shows a notification.
 - Lights no longer read their state 0.3 s after a command (this could make a light flicker in Home Assistant); the library's check after every command takes care of a missed update.
+
+## 2026.12.4 – 2026-12-07
+
+- Notifications only for real errors: a finished blind calibration, a scene hint and the Smartbutton prompt are written to the log instead; a failed calibration or Smartbutton programming still shows a notification.
 - Spelling: zeptrionAIR everywhere, including the integration's name in Home Assistant and the Marketplace.
 - New logo and icon: the house with the light bulb, with "zeptrionAIR – for Feller" in a plain typeface instead of the Feller signature. The radio-wave logo is kept in `docs/brand/waves/`, the original logo in `docs/brand/previous/`.
+- README: the overview at the top is a list.
+- README: small logo next to the title; independence note "An independent community integration for Feller zeptrionAIR, not made or endorsed by Feller."; the tested installation is described without counts.
 
 ## 2026.12.3 – 2026-12-05
 

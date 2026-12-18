@@ -1,7 +1,5 @@
 # <img src="docs/brand/logo.png" alt="zeptrionAIR for Feller" height="80" align="middle"> zeptrionAIR for Home Assistant
 
-> **Development line.** This repository is the next version of [polar-gith/ha-zeptrion-air-integration](https://github.com/polar-gith/ha-zeptrion-air-integration), built on diaznet's [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) library. It is not in the Marketplace; once it has proven itself, it replaces the current version there. Same domain, entities and options, so switching back and forth keeps everything.
-
 **Control your Feller zeptrionAIR switches from Home Assistant: blinds, lights, dimmers, scenes and wall keys. Local, real-time, no cloud.**
 
 <!-- ha-marketplace:exclude-start -->
