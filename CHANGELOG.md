@@ -2,7 +2,7 @@
 
 All notable changes to this integration. Versions follow Home Assistant style (`YEAR.MONTH.PATCH`); every version is a [GitHub release](https://github.com/polar-gith/ha-zeptrion-air-integration/releases) and installable through HACS.
 
-## 2026.12.5 – unreleased
+## 2026.12.5 – 2026-12-18
 
 - The integration talks to the zApps through diaznet's library [zeptrionair-api](https://github.com/diaznet/zeptrionair-api) (0.2.1 plus the changes proposed to it: fallback addresses, a fresh connection per request, the safe resend of repeatable commands, the resync after a change, the tolerant liveness check, `ChannelUpdate.pushed`). It is bundled in `zeptrionair_api/` so that it cannot clash with another installed version; once the changes are released, it becomes a normal requirement.
 - Requests, the event stream and all reads (identification, channels, values, MAC, Wi-Fi signal, Smartfront, sensors, LEDs) and all commands run on the library; entities, options and behaviour are unchanged. `xmltodict` is no longer needed. Key functions (`btfu`) are decoded by the library. Smartbutton programming runs on the library too: it finds the programming path (`/zapi/smartbt`, or `/zapi/smartfront` as named in Feller's document), merges and compacts the programme and checks its size against the zApp's 730-byte limit before anything blinks.
